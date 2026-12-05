@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>윤소영 사회복지사 중간고사 · 100% 소스 기반 정답 추출 엔진</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .hero-gradient {
+      background: radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.09) 0%, transparent 45%),
+                  radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+                  linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+    .highlight-token {
+      background-color: #fef08a;
+      color: #854d0e;
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-header border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-slate-900 text-sm sm:text-base tracking-tight">윤소영 사회복지사 중간고사</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              SOURCE-ONLY 100%
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">외부 데이터 완전 차단 · 변형 문장·동의어 보정 800문항 정답 엔진</p>
+        </div>
+      </div>
+
+      <!-- Mode Navigation -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+        <button onclick="switchTab('solver')" id="nav-solver" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-sm transition-all">
+          정답 추출기
+        </button>
+        <button onclick="switchTab('archive')" id="nav-archive" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
+          800문항 전체
+        </button>
+        <button onclick="switchTab('quiz')" id="nav-quiz" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
+          모의고사
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO & SOLVER SECTION -->
+  <main id="view-solver" class="hero-gradient pb-20">
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12">
+      <!-- Trust & Grounding Banner -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-white shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          외부 데이터·AI 추론 0% 차단
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 shadow-2xs">
+          어순 변경 · 유사어 · 발문 극성(긍정/부정) 자동 보정 탑재
+        </span>
+      </div>
+
+      <div class="text-center max-w-3xl mx-auto mb-8">
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-snug mb-3">
+          시험 문제를 입력하면<br class="sm:hidden" />
+          <span class="text-blue-600">소스 기준 정확한 정답</span>만 작성합니다
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+          제공된 <strong>윤소영 사회복지사 중간고사</strong> 8개 과목(총 <strong id="total-count-badge" class="text-blue-600">800</strong>문항) 소스만을 검색합니다.
+          문장 구조가 바뀌거나 단어가 일부 변형되어도 <strong>핵심 개념 가중치(IDF)·소스 동의어·긍정/부정 극성</strong>을 대조해 원문 정답을 찾아냅니다.
+        </p>
+      </div>
+
+      <!-- Main Solver Card -->
+      <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200/90 overflow-hidden">
+        <!-- Solver Top Controls -->
+        <div class="bg-slate-50/90 border-b border-slate-200/80 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <label for="solver-subject" class="text-xs font-bold text-slate-600">과목 범위:</label>
+            <select id="solver-subject" onchange="runSolver()" class="text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">전체 8개 과목 (800문항)</option>
+              <option value="0">1. 사회복지조사론 (100문항)</option>
+              <option value="1">2. 사회복지실천론 (100문항)</option>
+              <option value="2">3. 사회복지정책론 (100문항)</option>
+              <option value="3">4. 사회복지법제와실천 (100문항)</option>
+              <option value="4">5. 사회복지학개론 (100문항)</option>
+              <option value="5">6. 가족복지론 (100문항)</option>
+              <option value="6">7. 가족상담및가족치료 (100문항)</option>
+              <option value="7">8. 사회복지실천기술론 (100문항)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleBatchMode()" id="batch-toggle-btn" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors">
+              일괄 문제풀이 모드: <span id="batch-mode-label" class="font-bold text-slate-500">OFF</span>
+            </button>
+            <button type="button" onclick="clearInput()" class="text-xs font-semibold px-3 py-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition-colors">
+              초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Input Box -->
+        <div class="p-4 sm:p-6">
+          <div class="relative">
+            <textarea
+              id="question-input"
+              rows="4"
+              oninput="handleInputLive()"
+              placeholder="여기에 시험 문제(원문 그대로 또는 어순·단어가 변형된 문제)를 입력하세요...&#10;예) 표본 크기가 커질수록 표본오차에 어떤 영향을 미치는지 쓰시오. (원문 어순 변형)&#10;예) 내담자의 비밀을 지켜줘야 한다는 비에스텍의 원칙은? (유사어 변형)"
+              class="w-full rounded-2xl border-2 border-slate-200 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 p-4 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 transition-all resize-y leading-relaxed"
+            ></textarea>
+          </div>
+
+          <div class="mt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Paraphrased Sample Question Chips -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-bold text-slate-400 mr-1">변형 문장 테스트:</span>
+              <button type="button" onclick="setSampleQuery('표본 크기가 표본오차에 주는 영향과 표본오차의 뜻을 설명하세요.')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition-colors">
+                어순변형 (조사론 #1)
+              </button>
+              <button type="button" onclick="setSampleQuery('에스핑 앤더슨이 분류한 복지국가 3가지 유형의 기준 세 가지는 무엇인가?')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition-colors">
+                표기변형 (정책론 #73)
+              </button>
+              <button type="button" onclick="setSampleQuery('신자유주의 설명 중 틀린 것을 고르세요.')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition-colors">
+                부정극성 (정책론 #31)
+              </button>
+              <button type="button" onclick="setSampleQuery('내담자와의 상담에서 비밀을 보호해야 한다는 비에스텍 원리는?')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition-colors">
+                유사어변형 (실천기술 #6)
+              </button>
+            </div>
+
+            <button type="button" onclick="runSolver()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition-all shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              소스 기준 정답 작성
+            </button>
+          </div>
+        </div>
+
+        <!-- Result Output Area -->
+        <div id="solver-output" class="border-t border-slate-200 bg-slate-50/60 p-4 sm:p-6">
+          <!-- Default Empty / Ready State -->
+          <div id="solver-placeholder" class="text-center py-8 px-4">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 border border-blue-100">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+              </svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800 mb-1">소스 정답 대기 중</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+              위 입력창에 문제를 입력하면 8개 과목 800문항 중 가장 일치하는 문항을 찾아 <strong>소스 원문 그대로의 정답</strong>을 작성해 드립니다.
+            </p>
+          </div>
+
+          <!-- Dynamic Result Container -->
+          <div id="solver-results-container" class="hidden space-y-5"></div>
+        </div>
+      </div>
+
+      <!-- Subject Overview Cards (8 Subjects Quick Access) -->
+      <div class="mt-12">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">수록된 8개 전공과목 소스 현황</h2>
+            <p class="text-xs sm:text-sm text-slate-500">과목을 클릭하면 해당 과목의 100문항 전체 문제·정답 원문을 바로 열람할 수 있습니다.</p>
+          </div>
+          <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+            총 800문항 무결성 검증됨
+          </span>
+        </div>
+
+        <div id="subject-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Grounding & Paraphrase Policy Guarantee Box -->
+      <div class="mt-10 bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-wider">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              </svg>
+              Strict Source-Only & Paraphrase-Resilient Engine
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold">문장 변형 대응 및 외부 지식 개입 0% 원천 차단</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              본 시스템은 인터넷 검색이나 외부 AI 추론을 전혀 사용하지 않습니다. 대신 800문항 내부에서 <strong>① 희소 핵심어(IDF) 가중치 분석</strong>, <strong>② 소스 내 혼용 표기·동의어 자동 통일</strong>, <strong>③ 긍정형/부정형 발문 극성 분리</strong>를 수행하여 어순이나 단어가 일부 바뀌어도 정확한 원문 정답을 찾아냅니다.
+            </p>
+          </div>
+          <div class="grid grid-cols-3 gap-3 shrink-0 text-center">
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5">
+              <div class="text-xl sm:text-2xl font-extrabold text-blue-400">8개</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">전공 과목</div>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5">
+              <div class="text-xl sm:text-2xl font-extrabold text-emerald-400">800</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">원문 문항</div>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5">
+              <div class="text-xl sm:text-2xl font-extrabold text-amber-400">0%</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">외부 데이터</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ARCHIVE SECTION (ALL 800 QUESTIONS) -->
+  <section id="view-archive" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-8 pb-20">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">과목별 소스 아카이브 (800문항 전체)</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">원문 문제와 소스 정답을 과목별·키워드별로 조회하고 암기 모드로 학습할 수 있습니다.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleHideAnswers()" id="hide-ans-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors">
+          정답 가리기: <span id="hide-ans-state" class="text-blue-600">OFF</span>
+        </button>
+        <button type="button" onclick="toggleBookmarkFilter()" id="bookmark-filter-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors">
+          ★ 중요체크만 (<span id="bookmark-count">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- Subject Filter Pills -->
+    <div id="archive-subject-tabs" class="flex items-center gap-2 overflow-x-auto pb-2 mb-4">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- Archive Search Bar -->
+    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs mb-5 flex flex-col sm:flex-row gap-3">
+      <div class="relative flex-1">
+        <input
+          type="text"
+          id="archive-search-input"
+          oninput="renderArchiveList()"
+          placeholder="문제 내용 또는 정답 키워드로 아카이브 검색 (예: 거트만 척도, 비에스틱, 베버리지)..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-blue-600"
+        />
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+        </svg>
+      </div>
+      <div class="flex items-center justify-between sm:justify-end gap-3 px-1">
+        <span class="text-xs font-semibold text-slate-500">검색 결과: <strong id="archive-filtered-count" class="text-blue-600">800</strong>문항</span>
+      </div>
+    </div>
+
+    <!-- Archive Items List -->
+    <div id="archive-list" class="space-y-3">
+      <!-- Populated dynamically -->
+    </div>
+  </section>
+
+  <!-- PRACTICE QUIZ SECTION -->
+  <section id="view-quiz" class="hidden max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-20">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
+      <div class="bg-slate-900 text-white p-6">
+        <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white mb-2">SOURCE-BASED MOCK EXAM</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold">소스 기반 실전 모의고사</h2>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">8개 과목 800문항 소스에서만 무작위로 출제하여 실전 감각을 점검합니다.</p>
+      </div>
+
+      <!-- Quiz Setup -->
+      <div id="quiz-setup" class="p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">출제 과목 선택</label>
+            <select id="quiz-subject" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-800">
+              <option value="ALL">전 과목 통합 (800문항 풀)</option>
+              <option value="0">1. 사회복지조사론 (100문항)</option>
+              <option value="1">2. 사회복지실천론 (100문항)</option>
+              <option value="2">3. 사회복지정책론 (100문항)</option>
+              <option value="3">4. 사회복지법제와실천 (100문항)</option>
+              <option value="4">5. 사회복지학개론 (100문항)</option>
+              <option value="5">6. 가족복지론 (100문항)</option>
+              <option value="6">7. 가족상담및가족치료 (100문항)</option>
+              <option value="7">8. 사회복지실천기술론 (100문항)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">출제 문항 수</label>
+            <select id="quiz-count" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-800">
+              <option value="5">5문항 (빠른 테스트)</option>
+              <option value="10" selected>10문항 (표준 모의고사)</option>
+              <option value="20">20문항 (심화 실전)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" onclick="startQuiz()" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-md shadow-blue-600/20 transition-all">
+          모의고사 시작하기
+        </button>
+      </div>
+
+      <!-- Quiz Active Area -->
+      <div id="quiz-active" class="hidden p-6 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div class="flex items-center gap-2">
+            <span id="quiz-progress-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-50 text-blue-700">1 / 10</span>
+            <span id="quiz-item-subject" class="text-xs font-bold text-slate-500">사회복지조사론</span>
+          </div>
+          <button type="button" onclick="resetQuiz()" class="text-xs font-semibold text-slate-500 hover:text-slate-800">종료하고 돌아가기</button>
+        </div>
+
+        <div>
+          <p id="quiz-question-text" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <div class="space-y-3">
+          <label class="block text-xs font-bold text-slate-600">나의 답안 작성 (입력 후 소스 정답 확인):</label>
+          <input type="text" id="quiz-user-answer" placeholder="정답 번호 또는 핵심 용어를 입력하세요..." class="w-full rounded-xl border-2 border-slate-200 focus:border-blue-600 px-4 py-3 text-sm" onkeydown="if(event.key==='Enter') revealQuizAnswer()" />
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="revealQuizAnswer()" id="quiz-reveal-btn" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition-colors">
+              소스 기준 정답 확인
+            </button>
+          </div>
+        </div>
+
+        <!-- Revealed Answer & Self-Grade -->
+        <div id="quiz-answer-box" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-800">소스 원문 공식 정답</span>
+            <span id="quiz-source-ref" class="text-[11px] font-semibold text-emerald-700"></span>
+          </div>
+          <p id="quiz-correct-text" class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed"></p>
+          <div class="pt-2 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-emerald-800 font-medium">정답과 일치했나요?</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="gradeQuizItem(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">맞았습니다 (O)</button>
+              <button type="button" onclick="gradeQuizItem(false)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">틀렸습니다 (X)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Summary -->
+      <div id="quiz-summary" class="hidden p-6 sm:p-8 text-center space-y-5">
+        <div class="w-16 h-16 rounded-3xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-2xl font-extrabold border border-blue-100" id="quiz-score-circle">
+          80%
+        </div>
+        <div>
+          <h3 class="text-xl font-extrabold text-slate-900">모의고사 채점 완료</h3>
+          <p id="quiz-summary-text" class="text-sm text-slate-600 mt-1"></p>
+        </div>
+        <div id="quiz-wrong-list" class="text-left space-y-2.5 max-h-80 overflow-y-auto"></div>
+        <button type="button" onclick="resetQuiz()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">
+          새 모의고사 풀기
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white py-8 text-center text-xs text-slate-500 px-4">
+    <p class="font-semibold text-slate-700">윤소영 사회복지사 중간고사 · 소스 기반 시험 정답 작성 시스템</p>
+    <p class="mt-1">본 페이지는 외부 네트워크 및 외부 지식을 참조하지 않으며, 등록된 8개 과목 800문항 소스 데이터만 사용합니다.</p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. LOSSLESS COMPRESSED SOURCE REPOSITORY (8 SUBJECTS x 100 QUESTIONS = 800)
+    //    Strictly grounded in the provided notebook sources. No external data.
+    // =========================================================================
+    const SUBJECTS = [
+      { id: 0, name: "사회복지조사론", fullName: "사회복지조사론 - 중간고사", color: "blue", desc: "표집, 타당도·신뢰도, 척도, 조사설계, 가설검증" },
+      { id: 1, name: "사회복지실천론", fullName: "사회복지실천론_중간고사", color: "indigo", desc: "면접기술, 관계 7대 원칙, 실천관점, 생태체계, 윤리" },
+      { id: 2, name: "사회복지정책론", fullName: "사회복지정책론_중간고사", color: "emerald", desc: "소득재분배, 이데올로기, 발달이론, 복지국가 유형, 정책형성" },
+      { id: 3, name: "사회복지법제와실천", fullName: "사회복지법제와실천_중간고사", color: "violet", desc: "사회법 원리, 권리구제, 사회보장기본법, 5대 사회보험, 공공부조" },
+      { id: 4, name: "사회복지학개론", fullName: "사회복지학개론 – 중간고사", color: "sky", desc: "사례관리, 지역사회복지, 사회보장제도, 역사, 윤리강령" },
+      { id: 5, name: "가족복지론", fullName: "가족복지론_중간고사", color: "amber", desc: "가족치료 모델, 가족개입, 보육·육아휴직 정책, 가족관점" },
+      { id: 6, name: "가족상담및가족치료", fullName: "가족상담및가족치료_중간고사", color: "rose", desc: "구조적·경험적·전략적·보웬 다세대·대상관계·체계이론" },
+      { id: 7, name: "사회복지실천기술론", fullName: "사회복지실천기술론_중간고사", color: "teal", desc: "정신분석, 심리사회, 인지행동, 과제중심, 역량강화, 면담기법" }
+    ];
+
+    const DICT = {
+      "§01": "에 대한 설명으로 ",
+      "§02": "적절하지 않은 것을 고르시오.",
+      "§03": "바르지 않은 것을 고르시오.",
+      "§04": "보기 어려운 것을 고르시오.",
+      "§05": "적절하지 않은 것은?",
+      "§06": "옳지 않은 것을 고르시오.",
+      "§07": "옳지 않은 것은?",
+      "§08": "거리가 먼 것은?",
+      "§09": "사회복지실천",
+      "§0a": "클라이언트",
+      "§0b": "사회복지사",
+      "§0c": "사회복지정책",
+      "§0d": "가족상담",
+      "§0e": "가족복지",
+      "§0f": "무엇인가?",
+      "§0g": "설명하고 있는 ",
+      "§0h": "다음 중 ",
+      "§0i": "다음의 ",
+      "§0j": "다음 보기가 ",
+      "§0k": "다음에서 ",
+      "§0l": "국민기초생활보장",
+      "§0m": "노인장기요양보험",
+      "§0n": "프로이드",
+      "§0o": "의사소통",
+      "§0p": "인지행동",
+      "§0q": "대상관계",
+      "§0r": "생태체계",
+      "§0s": "임파워먼트",
+      "§0t": "역량강화",
+      "§0u": "사회보장",
+      "§0v": "사회보험",
+      "§0w": "공공부조",
+      "§0x": "비에스틱",
+      "§0y": "자선조직협회",
+      "§0z": "인보관",
+      "§10": "엘리자베스",
+      "§11": "빈민법",
+      "§12": "신자유주의",
+      "§13": "복지국가",
+      "§14": "탈상품화",
+      "§15": "에스핑-앤더슨",
+      "§16": "표본오차",
+      "§17": "타당도",
+      "§18": "신뢰도",
+      "§19": "윤리강령",
+      "§1a": "비밀보장",
+      "§1b": "자기결정",
+      "§1c": "사례관리",
+      "§1d": "지역사회",
+      "§1e": "하위체계",
+      "§1f": "방어기제",
+      "§1g": "이데올로기",
+      "§1h": "권리구제",
+      "§1i": "지방자치",
+      "§1j": "국민연금",
+      "§1k": "건강보험",
+      "§1l": "고용보험",
+      "§1m": "산업재해보상보험",
+      "§1n": "의료급여",
+      "§1o": "기초연금",
+      "§1p": "육아휴직",
+      "§1q": "아동수당",
+      "§1r": "면담",
+      "§1s": "개입",
+      "§1t": "사정",
+      "§1u": "체계",
+      "§1v": "이론",
+      "§1w": "관점",
+      "§1x": "원칙",
+      "§1y": "특징",
+      "§1z": "유형",
+      "§20": "단계",
+      "§21": "기능",
+      "§22": "역할",
+      "§23": "개념",
+      "§24": "경우",
+      "§25": "사회복지",
+      "§26": "예문:",
+      "§27": "옳은 것은?",
+      "§28": "틀린 것은?",
+      "§29": "고르시오",
+      "§2a": "적절한 것은?",
+      "§2b": "바른 것은?",
+      "§2c": "중요한 ",
+      "§2d": "발달",
+      "§2e": "경험적 ",
+      "§2f": "전략적 ",
+      "§2g": "구조적 ",
+      "§2h": "다세대 ",
+      "§2i": "심리사회",
+      "§2j": "정신분석",
+      "§2k": "과제중심",
+      "§2l": "가족치료",
+      "§2m": "상담자",
+      "§2n": "문제",
+      "§2o": "관계",
+      "§2p": "가치",
+      "§2q": "윤리",
+      "§2r": "제도",
+      "§2s": "서비스",
+      "§2t": "조사",
+      "§2u": "표집",
+      "§2v": "표본",
+      "§2w": "척도",
+      "§2x": "설문",
+      "§2y": "가설",
+      "§2z": "정책"
+    };
+
+    const COMPRESSED_QA = `
+0|1|§16의 의미와 §2v의 크기가 §16에 미치는 영향에 대해 서술하시오.|§16란 §2v을 추출하는 과정에서 나타나는 오류를 수치로 계산한 것이다. 즉 §2u을 잘못해서 발생하는 모집단 값과 §2v의 값 간의 차이를 말한다. §2v크기가 클수록 §16는 줄어들며, 반대로 §2v크기가 적을수록 §16는 증가한다. §2v크기와 §16는 반
+0|2|X와 Y라는 변수들의 인과§2o를 검증하기 위해 §2t를 실시하였다. 이 때 두 변수 간에는 인과성이 존재한다는 것을 증명하기 위해 충족시켜야 할 조건들을 나열하시오.|①한 변수가 변화할 때 다른 변수도 변화하는 '공변성', ②변수들 간의 '시간적 우선성', ③ 변수 간의 §2o가 직접적으로 인과§2o에 있음을 입증하기 위해 외부 영향을 배제하는 '통제성'이라는 세 가지 조건을 충족시켜야 한다.
+0|3|가족부양실태를 파악하기 위해 성인 남성을 §2u한다고 하자. 다음과 같은 절차를 갖는 §2u방법은? §26 인구조사 표준 지역 일부 §2u( 1§20)→도시구획 일부 §2u( 2§20)→가구 일부 §2u( 3§20)→성인 남성 §2u( 4§20)|집락§2u
+0|4|다음은 §2u방법에 대한 설명이다. 어떤 §2u방법§01인가? §26 확률§2u의 한 종류로 동질적인 집단에서 §2v을 추출할 때 발생하는 §2u오차가 이질적인 집단에서 §2v을 추출할 때 발생할 수 있는 §2u오차보다 적어지게 된다는 전제하에 §2v을 추출하는 방법이다.|층화§2u
+0|5|서베이 종류 중 응답 기입 방식에 따라 두 가지 §1z으로 구분된다. 그 중 §2x지의 응답을 §2t대상자가 직접 작성하는 방식을 무엇이라 하는가?|자기기입식 §2x§2t
+0|6|서베이 §1z 중 §2x지를 우편으로 §2t 대상자에게 전달하여 응답하도록 하고 다시 우편으로 §2x지를 회수하는 §2t 방식은?|우편 §2x
+0|7|단순무작위§2u에 관한 설명 중 §07|1) §2t자가 모집단에 대해 가지고 있는 지식을 충분히 활용할 수 있다.
+0|8|§2v추출방법과 §1y이 올바르게 연결된 것은?|3) 집락§2u-다§20 §2v추출이 가능하다.
+0|9|자기기입식 §2x§2t§01 §07|4) 민감한 쟁점을 다룰 때에는 적절하지 않다.
+0|10|§0h우편§2t가 갖는 §1y으로 §27|2) 시간이 절약된다.
+0|11|§0h서베이 §2t에 적절한 주제가 아닌 것은?|4) 주의력결핍장애 아동에 대한 단일사례 분석
+0|12|§2u§1z에 관한 설명 중 §07|1) 할당§2u은 모집단의 모든 구성요소들이 동일한 확률로 §2v에 선택될 가능성이 있다.
+0|13|서울시 OO구의 비정규직 노동자들의 복지욕구를 파악하기 위해 욕구§2t를 실시하려고 한다. 모집단의 총수가 3,000명이고 §2v이 100명인 §24 §1u적 §2u법으로 §2v을 추출하려고 할 때, §2u틀에서 3번이 무작위로 선정되었다면 §0h§2v으로 추출될 것으로 예상되는 사례 번호는?|3) 33
+0|14|우편§2t의 회수율을 높이는 방법이 아닌 것은?|1) 표지글을 생략하여 §2x지 두께를 줄인다.
+0|15|자료수집방법 중 서베이의 장점으로 §07|4) 시계열적인 정보를 얻기에 유용하다.
+0|16|이질적 집단보다 동질적 집단에서 추출한 §2v의 §2u오차가 작다는 §1v에 기초한 §2u방법은?|3) 층화§2u
+0|17|눈덩이§2u에 관한 설명으로 §27|2) §2u틀 안에서 고르게 §2v을 추출할 수 있다.
+0|18|§2u 관련 용어 중에서 §2v을 추출하기 위한 모집단의 목록을 무엇이라 하나?|§2u틀(§2v 프레임)
+0|19|다음 ( ) 안에 들어갈 말로 알맞은 것은? §26 A 초등학교는 4학년 수학 능력 시험의( )를 확보하기 위해 수학교사들의 회의를 통해 연산, 논리, 기하 등을 포함하기로 결정하였다.|내용 §17
+0|20|§0i설명은 §18를 평가하는 방법이다. 무엇§01인가? §26 내적 일관성 §18 법의 한 종류로 측정도구를 반으로 나눠 같은 시간에 각각 독립된 두 개의 §2w를 사용함으로써 §18를 추정하는 방법이다.|반분법
+0|21|우울증의 요인을 측정하는 도구에 대한 타탕도를 판단하기 위해 우울증의 요인들에 대한 §1v적 틀을 만들고 이에 따라 측정도구가 적합한가를 판단하였다. 여기에서 활용된 §17 확인 방법은?|구성 §17
+0|22|§0i설명은 §17를 평가하는 방법 중 하나이다. 무엇§01인가? §26 보다 객관적인 외부의 기준에 의거해 측정도구의 §17를 따지는 방법으로 예측 타당 도와 동시§17가 있다.|기준§17
+0|23|총 20문항의 §2w를 10문항씩 두 조합으로 나눈 후, 평균점수 간 상관§2o를 보고 측정의 일관성을 확인하였다. 이에 관한 설명으로 §07|4) 상관§2o가 낮을 §24 어떤 문항을 제거하면 되는지 알 수 있다.
+0|24|측정 오류§01 §07|2) §1u적 오류는 수집된 자료를 코딩하는 과정에서 잘못 입력하는 §24에 발생한다.
+0|25|크론바하 알파계수§01 §27|3) §2w를 구성하는 전체 문항 조합들의 상관§2o 평균값을 계산한 것이다.
+0|26|다음 사례에서 §2u 관련 용어의 연결이 §07 §26 아동 양육시설에 거주하는 아동을 대상으로 §2x§2t를 실시하기 위해 아동복지협회에 등록된 전체 대상자 명부에서 초등학생, 중학생, 고등학생으로 모집단을 구분하고 모집단의 비율에 맞게 무작위로 §2v을 추출하였다.|3) 분석단위: 집단
+0|27|§2v의 크기에 관한 설명으로 §07|3) §2v의 크기가 커질수록 비§2u오차는 감소한다.
+0|28|다음 ( ) 안에 알맞은 것은? §26종합사회복지관 채용 시험에서 A의 성적이 높았고 B의 성적이 낮았지만 두 사람 모두 같은 복지관에 입사했다. 입사 후에 B가 A보다 업무능력이 뛰어난 것으로 나타난다면 이 복지관에서 사용한 채용 시험은( )타탕도가 낮다고 할 수 있다.|3) 예측 §17
+0|29|§18 측정 방법에 관한 설명으로 §07|4) 대안법은 동일한 양식의 측정도구를 사용한다.
+0|30|§2v§2t를 하는 이유로 §05|3) 오차의 개입을 차단할 수 있다.
+0|31|§16에 관한 설명으로 §07|4) 모집단의 크기에 비례한다.
+0|32|측정의 §18와 §17에 관한 설명으로 §07|1) 동일인이 한 체중계로 여러 번 몸무게를 측정하는 것은 체중계의 §17와 관련되어 있다.
+0|33|§2t §2v에서 특정 변수가 가지고 있는 특성을 요약하고 묘사한 것을 일컫는 말은?|1) 통계치
+0|34|동일 대상에게 시기만 달리하여 동일 측정도구로 §2t한 결과를 비교하는 §18 측정법은?|2) 검사-재검사법
+0|35|다양한 §2w들 중 '§2w를 구성하는 문항들이 내용의 강도에 따라 일관성 있게 서열을 이루고 있어서 단일 차원적이고 누적적인 §2w'는?|거트만 §2w
+0|36|보가더스의 사회적 거리 §2w§01 §07|1) 등간§2w에 해당한다.
+0|37|§2x지의 질문을 만들 때 고려해야 할 사항이 아닌 것은?|4) §18를 검사하는 질문들은 서로 근접해 있어야 한다.
+0|38|거트만 §2w§01 §27|3) 응답을 전혀 예측할 수 없다.
+0|39|§2x지 작성§01 §27|1) 가치중립적인 표현을 사용한다.
+0|40|리커트 §2w§01 §27|3) 실용적이고 용이성이 높아 널리 쓰이고 있다.
+0|41|§2w에 관한 설명으로 §07|4) 지능지수(IQ)는 가감승제가 가능하다.
+0|42|등간-비율§2w에 해당하는 것은?|2) 서스톤 §2w
+0|43|§2w의 종류가 각각 바르게 짝지어진 것은?|2) 교육연수(정규 교육을 받은 연 수)-비율§2w
+0|44|비율변수로 볼 수 없는 것은?|2) 제주도의 연평균 기온
+0|45|§2w에 관한 설명으로 §07|4) 명목§2w의 §24에는 응답 가능한 모든 상황을 포함하지 않아도 된다.
+0|46|§0i변수들은 어떤 측정 수준의 §2w에 해당하는가? 재산,보유자동차수,연소득|비율 §2w
+0|47|§0i예는 측정 과정에서 지켜야 하는 규칙 중 무엇이 결여되었는가? §26 §0b 시험 10과목 중 당신이 가장 좋아하는 과목은? ①사회 복지 §2t론, ②§09론, ③사회 복지행정론, ④사회 복지법 제론|포괄성의 §1x
+0|48|연구설계방법 중 다음이 설명하는 방법은 §0f §26유사 실험 디자인의 한 종류로 통제집단을 별도로 두지 않고 그 대신 실험처치로 인한 효과 확인을 위해 동일집단 내 여러 번에 걸쳐 실시된 사전검사점수와 사후검사점수를 비교하는 연구설계방법이다.|단순시계열 설계(시간연속 설계)
+0|49|어느 사회복지관에서 §0a들이 재가복지 대상자에 해당하는지 알아보기 위해 담당 §0b가 §2x§2t를 실시하려고 한다. §0i정보들을 수집하기 위해 활용할 §2w§01 §05 §26 부양의무자의 소득, 총 가구원 수, 세대주의 연령|1) 모두 명목§2w로 통계분석상 활용할 수 있는 방법이 거의 없다.
+0|50|다음이 공통적으로 설명하는 §2t설계는? §26 1. 일 회 사례연구보다 진일보한 설계이다. 2. 시간적 우선 성과 비교의 기준이 존재한다. 3. 내적 §17 저해요인을 통제하지 못한다.|2) 단일집단 사전사후검사 설계
+0|51|다음은 측정수준에 따른 §2w와 그 §1y을 서술한 것이다. §07|3) 명목§2w는 변수 간 상하, 순위를 파악하는 것이 가능하다.
+0|52|순수실험설계 중 통제집단 사전사후검사 설계에서 사전검사를 실시하는 이유는 §0f|1) §1s 전 종속변수 측정
+0|53|통제집단 사후검사 설계가 통제집단 사전사후검사 설계에 비해 가지고 있는 장점으로 §05|4) 무작위 할당을 하지 않아도 된다.
+0|54|§0h비동일 통제집단설계§01 §07|3) 유사실험 디자인의 하나로 실험집단과 통제집단이 무작위 할당에 의해 선정된다.
+0|55|테스트효과(검사효과)를 통제할 수 있는 실험설계는?|2) 솔로몬 4집단 설계
+0|56|실험§2t설계의 기본 요소로 §07|2) 실험대상을 실험집단과 통제집단으로 나눌 때 임의로 할당한다.
+0|57|서열§2w로 측정할 수 없는 변수는?|2) 물가 지수
+0|58|무작위 할당을 통해 실험집단과 통제집단을 설정하고, 두 집단에 대해 사전검사를 모두 실시한 후 실험집단에는 실험적 처치를 하고 통제집단에는 실험적 처치를 하지 않은 다음 사후검사를 시행하고 각각의 차이를 비교해 보았다. 이 실험설계 방식은?|3) 통제집단 사전사후검사 설계
+0|59|측정수준에 관한 설명으로 §27|3) 서열§2w는 절대 영점이 존재하지 않는다.
+0|60|인과§2o의 시간적 우선성을 파악하기 가장 어려운 설계로 독립변수를 조작화 할 수 없는 설계는 §0f|1) 비실험 디자인
+0|61|인과§2o를 검증하기 위해 충족해야 하는 세 가지 조건 중 다음은 무엇§01인가? §26 한 변수의 값이 변화할 때 상대 변수의 값에서도 어떤 식으로든지 변화가 관찰되어야 한다. 이 §24 두 변수의 §2o가 인과§2o가 아니어도 어떤 식으로든 §2o되어 있다는 사실이 경험적으로 검증되어야 한다.|공변성
+0|62|다음 사례는 내적 §17 저해요인 중 무엇§01인가? §26 복지관 프로그램이 우울증 개선에 미치는 영향을 §2t하고자 하는데, 우울증 검사에서 점수가 극히 낮게 나온 사람들만을 대상으로 프로그램에 참여하게 하였다. 프로그램에 참여한 결과, 모든 사람들이 우울증 검사 점수가 높아져 우울증이 개선된 것으로 나타났다.|통계적 회귀
+0|63|§2y§01 §07|4) 사용되는 변수의 수에 따라 영§2y과 대립§2y으로 구분된다.
+0|64|다음 사례에서 A §0b가 간과하고 있는 인과§2o의 조건은? §26 아동보호 전문기관의 A §0b는 §1d의 아동학대 발생을 줄이기 위해 예방 프로그램을 실시하였다. 프로그램을 시행한 후 §1d의 아동학대 발생비율을 §2t한 결과, 그 비율이 줄어들었음을 발견하고 예방 프로그램이 효과적이라고 판단하였다.|3) 통제성
+0|65|외적 §17에 관한 설명으로 §07|4) 인과 §2o의 정도와 관련이 있다.
+0|66|사전-사후 검사에서 서로 다른 §2w를 사용해서 발생하는 §17 저해 요인은?|2) 도구 효과
+0|67|§2y§01 §07|4) 연구§2y은 직접적으로 검증된다.
+0|68|다음 사례의 내적 §17 저해 요인은? §26 보충수업이 영어점수를 향상시키는 효과가 있는지를 알아보기 위해 보충수업 실시 전과 실시 후의 영어점수를 비교해 보기로 하였다. 단 난이도가 달라지면 비교가 불가능하기 때문에 동일한 시험문제로 시험을 실시했다. 그 결과 영어점수가 향상되었다.|2) 테스트 효과
+0|69|우울증이 비슷한 수준이었던 A와 B가 복지관에서 다음과 같은 프로그램에 참여한 결과, A와 B 둘 다 우울증이 완화되었다. 이때 "자원봉사활동"을 우울증 완화의 원인으로 추리하는 것은 무엇에 해당하는가? §26 A:자원봉사활동, 한글교실 B:풍물교실, 자원봉사활동|1) 일치법
+0|70|§2t설계의 §17§01다. §17§01 다른 것을 §29.|2) 일반화 가능성에 관한 것이다.
+0|71|연구§2y과 영§2y§01 §07|3) 귀무§2y이 거짓일 때 채택하기 위해 설정하는 §2y을 영§2y이라 한다.
+0|72|영§2y§01 §2b|3) 연구§2y을 검증하기 위한 §2y
+0|73|다음은 인과§2o의 추리방법 가운데 어느 방법에 관한 설명인가? §26 A, B, C 요인이 Z라는 현상을 야기하고, A, B, D 요인이 Z라는 현상을 야기하지 않으면, 요인 C는 현상 Z의 원인이다.|3) 차이법
+0|74|영§2y이 사실임에도 불구하고 영§2y을 기각함으로써 발생하는 오류는 §0f|1) 1종 오류
+0|75|시간적 차원에 따른 §2t방법 분류 중 §0i설명은 어떤 §2t방식§01인가? §26 일정한 시간 간격을 두고 반복적으로 측정하는 §2t 방식으로 동태적인 성격을 가진다. 패널§2t, 경향 §2t, 동년배 §2t가 있다.|종단 §2t
+0|76|청소년 자살에 관하여 연구할 때 §23적 정의 §20에 해당하는 것은?|1) 국어사전을 참고하여 자살에 대한 정의를 명확히 한다.
+0|77|§25§2t의 §1z을 나누는 기준으로 부적절한 것은?|4) §2t자의 특성
+0|78|패널§2t를 통해 아동기 빈곤이 장기적으로 교육 수준과 소득 수준에 미치는 영향을 §2t하려고 한다. §2t§1z이 적절하게 묶인 것은?|1) 설명적§2t-종단§2t-양적§2t
+0|79|조작적 정의의 예로 §07|2) 빈곤-물질적인 결핍상태
+0|80|연구§2n와 §2y에 포함된 §23이나 변수들을 §23화와 조작화를 통해 경험 가능한 것으로 치환하는 작업을 무엇이라 하는가?|3) 측정
+0|81|동일한 주제와 동일한 §2t대상자를 장기간에 걸쳐 반복적으로 면접이나 관찰 등을 수행하는 것으로, §2t 주제와 대상을 바꾸지 않는 §2t형태는?|2) 패널§2t
+0|82|§2t연구 과정의 일부이다. 이를 순서대로 나열한 것은? §26 ㄱ.'아동학대는 청소년비행을 유발할 것이다'로 §2y을 설정함. ㄴ. 대상자를 선정하여 자료를 수집함. ㄷ. 아동학대로 관심 주제를 선정함. ㄹ. 구조화된 §2x지를 작성함.|3) ㄷ-ㄱ-ㄹ-ㄴ
+0|83|탐색적 §2t에 관한 설명으로 §07|3) 탐색적 §2t를 하는 이유는 어떤 사실을 구체적이고 명확하게 묘사하기 위해서이다.
+0|84|§0i보기에서 사용된 분석단위는 §0f §26 서울시내 노인복지관을 이용하는 노인들의 욕구§2t를 위해 서울시내 전체 노인복지관 중에서 5개 복지관을 무작위로 선정해 해당 복지관을 이용하는 노인들을 대상으로 §2x§2t를 실시했다.|1) 개인
+0|85|§2t §1z§01 §07|3) 경향§2t는 종단 §2t §1z 중 가장 정확하고 신뢰할 만한 §2t방법이다.
+0|86|§0k§0g§2t는 §0f §26 국민 기초 생활 보장수급자의 자활 실태를 §2t하기 위해 전국의 모든 수급자를 대상으로 §2t를 실시하였다.|1) 전수§2t
+0|87|§0i§24는 어떤 사회§2t 방법을 선택하는 것이 바람직한가? §26 §2n 분야에 대한 연구가 충분하게 존재하지 않아 §2y을 설정하는 데 있어본 §2t를 실시하기 전 §23 규정을 명확히 하고 §2t의 대상과 환경 등에 익숙해지기 위해 실시하는 사회§2t의 형태이다.|3) 탐색적§2t
+0|88|연구§2n의 서술에 관한 설명으로 §07|1) 주로 평서문 형태로 서술되어야 한다.
+0|89|횡단연구와 종단연구에 관한 설명으로 §27|1) 일정 기간에 걸쳐 발생하는 변화에 관한 연구는 종단연구이다.
+0|90|§2t연구의 과정에 관한 설명으로 §07|4) §2t연구 과정은 자료의 분석으로 마무리된다.
+0|91|퉁명스러운 몇 몇 경상도 사람을 보고 ‘경상도 사람은 퉁명스럽다.’라고 생각하는 것은 과학적 지식획득 과정에서 범하는 오류 중 무엇§01인가?|과도한 일반화
+0|92|과학적 연구의 접근 방법 중 연역법에서 범하기 쉬운 논리적 오류는?|구성의 오류
+0|93|§2t의 일반적 목적에 해당하지 않는 것은?|4) 질문에 대한 지식을 얻는 것
+0|94|지식을 습득하는 과정에서 범할 수 있는 오류 중 어떤 사건이나 현상에 대해 특정한 경향이 있다고 믿고 그것과 §2o 있는 일부 사건이나 현상에만 주의를 기울이는 것은?|1) 선별적 관찰
+0|95|연역법§01 §07|3) 연역법에서 범하기 쉬운 오류는 인과의 오류이다.
+0|96|과학적 지식회득과정§01 §2b|3) 관찰이 부정확할 §24에는 과학적 지식이 될 수 없다.
+0|97|§0i연구§2n를 해결하기 위해서 어떤 §2t방법을 적용해야 하는가? §26 다문화 가족의 실태는 어떠한가?|4) 기술적 §2t
+0|98|귀납법과 연역법에 관한 설명으로 §07|2) 귀납법은 미리 예측된 결과를 구체적인 §2y으로 표현한다.
+0|99|과학의 §1y으로 §07|3) 주관적이어야 한다.
+0|100|지식을 얻는 방법 중 다음은 무엇§01인가? §26 이 방법은 지식을 획득하는 방법 중 가장 논리적인 방법이다.|4) 과학에 의한 방법
+1|1|종결§20에서의 기록§01 §05|3) 타 기관에 의뢰시 향후 관리에 대하여 기록할 필요가 없음.
+1|2|다음은 기록의 §20§01들이다. 이 중 그 §20의 성격이 다른 것은?|3) 최종목표
+1|3|§0h잘못된 것을 §29.|4) I : 인상(Impression )- 전문가의 §2n해결방안
+1|4|다음 §0o의 종류 중 그 §1z이 다른 것은 §0f|4) 언어의 재구성
+1|5|§0i내용 중 §05|2) §0b가 많은 질문을 던져서 정보를 탐색하는 것이 좋은 §1r이다.
+1|6|질문에서 주의해야 할 점으로 가장 §08|4) 어떻게 질문의 사용
+1|7|§25면접의 §1y으로 §04|3) 시간과 자원의 제한이 없다는 점
+1|8|§0i사례에서 적합한 답변을 §29. §26§0a:(§0a가초점없이겉도는말만하고는아무것도하지않을때 상담 처음 10분 동안 평범했던 주일에 대해 이야기 하며) 상당히 무미건조한 한 주였어요. 그냥 대부분 빈둥거리며 지냈어요.|1) 이야기를 들으면서 우리가 어떤 점에서 §2c일에 대해 이야기를 안하고 있었다는 생각이 드네요.
+1|9|적극적인 경청으로 그 수준이 가장 높은 것은?|2) §0a의 진술에 대해 주기적으로 해석하고 의미를 파악한다.
+1|10|§0h그 성격이 다른 것은?|4) 눈맞춤
+1|11|§0b는 §0a와의 §2o형성을 위하여 적절한 수준의 자아노출을 할 필요가 있다. §0b의 자아노출§01 §05|4) §0a로 하여금 긴장과 불안이 유발될 수 있다.
+1|12|§0h개방형 질문§01 중 §28|4) §1r을 집중해서 하거나 새로운 주제를 말할 때, 면접의 방향을 전환할 때, 면접의 속도를 빠르게 할 때, 빠트린 내용을 확인하고자 할 때 사용할 수 있음
+1|13|다음 면접 준비의 방법 중 그 성격이 다른 것을 §29.|3) 절차 중심적이고 목적지향적으로 진행된다.
+1|14|§25현장에서의 면접은 §09§20에 따라 그 목적을 달리한다. §0i보기 중 적절한 설명은 §0f|1) 초기§20면접 : 신뢰§2o 형성의 목적이 강함
+1|15|§0b의 면접 및 대화기술§01 잘못된 것은?|4) §0a가 말한 것의 의미를 해석해 주는 것은 좋지 않다.
+1|16|아래의 요소들을 개방질문과 폐쇄질문의 장단점으로 잘 묶은 것은?|2) 개방질문 : §0a가 원하는 속도나 시간으로 답을 할 수 있다.
+1|17|아래의 내용에서 §0g§23은 §0f §26§0a의독특성과유일성을인정하고§2o를형성해야한다 .§0a를동일한§2n를가진대상군으로이해하고보편적인§1s방법을적용하는것은바람직하지않다.|1) §1b화
+1|18|§09의 7대 §1x이 아닌 것은?|4) 비난
+1|19|§1r에 영향을 미치는 §2g조건들§01 §05|3) 기록 : 녹음사실에 대하여서는 알리지 않는 것이 바람직하다.
+1|20|§09의 §2o 7대 §1x§01 §28|4) 수용 : 여러 약점을 극복하도록 하는 것
+1|21|§0i내용이 §0g것은 §0f §26§0a가자신의감정을자유롭게표현하도록하는것,특히자신이비판받게될지도모르는감정들을자유롭게표현하는것이다.이에§0b는§0a가자신의감정을표현하는일을막거나,비난하지말고,자유롭게감정을표현할수있도록도와야한다.|4) 의도된 감정표현
+1|22|§0a의 §1b을 위한 §0b의 §22로 §05|3) 치매노인, 지적장애인과 같이 합리적인 §1b이 어려운 §0a의 §24 §0b가 대리인으로서 결정해 줌.
+1|23|§0h잘못된 내용은?|2) 반영적 접근 : §1r점검표와 같은 것을 활용할 수 있음.
+1|24|§09에서 §1b화를 실천하기 위한 §0b의 §22이 아닌 것은?|1) §0a의 §2n를 전형화하여 살펴본다.
+1|25|§09의 §2o형성에 관련된 내용으로 적합하지 않은 것은?|3) 어떠한 §24든 §0a의 이야기는 비밀이 보장되어야 한다.
+1|26|§0a와의 §2o에서 실제적이고 순수해질 수 있는 능력으로 담보할 수 없는 약속은 하지 않는 것이라는 정의가 §0g§23은 §0f|2) 진실성
+1|27|다음은 §0b와 §0a와의 §2o형성을 위한 전제조건 중 하나이다. 보기가 §0g내용은 §0f §26§09에서§0a는자신의§2n에대하여복합적이고만성적인특성으로인하여낙담을하는§24가종종있다.§0a의이러한상태는§0b에게도직간접적으로영향을미치는현상이다.|1) 자신의 자아존중감 점검
+1|28|통합적인 §09을 위한 새로운 §1w으로 §04 §0f|3) 병리적 §1w
+1|29|다음 설명 중 적절한 §09§1w을 §29. §26한사회내에존재하는다양한인종이나민족집단들의문화를지배적인하나의문화로동화하지않고서로존중하고인정하는이념§1u이다.|1) 다문화§1w
+1|30|§0i설명 중 성인지§1w§01 §05 설명을 §29.|1) 생물학적 성을 중심으로 성적 차별을 설명한다.
+1|31|§0j설명하는 §09 §1w은 §0f §26고난이나장애상황에놓여있는§0a는취약성뿐만이아니라어려움을극복할수있는돕는요소,보호요소가존재한다.이와같은§23을§09활동에적절히활용할수있어야한다.|2) 레질리언스§1w
+1|32|§0i설명 중 그 성격이 다른 하나를 §29.|3) §0a의 내부와 외부에 존재하는 자원 목록들을 작성해 볼 것을 강조함
+1|33|강점§1w§01 §02|2) §0b에 의한 §2n정의, 상황해석, §1s이 중시됨
+1|34|§0s 모델에서의 심리적 변화가 아닌 것은?|3) 자기낙인의 증가
+1|35|§0i정의가 설명하는 §09의 기본§1w은 §0f §26§0a가갖고있는목적꿈을실현하게하거나,§0a자신의다양한§2n로부터벗어나도록돕는§09활동의전과정을§0b가§0a의강점과자원을발견하고드러내어묘사,탐색,활동하려는총체적인노력이다.|4) 강점 §1w
+1|36|의료적 §1w에 대한 내용으로 §05|3) 외상경험 : 아동기의 외상은 개인을 약하게 할 수도 강하게 할 수도 있음
+1|37|§0i내용이 §0g§23은 §0f §26우리가처한환경에대한긍정적평가,긍정적기대,잘해결될수있을거라는믿음이실제효과를불러일으킬수있다는것을설명함|2) 플라시보효과
+1|38|§0r적 §1w은 환경에 대하여 많은 관심을 두며 이를 구분하고 있다. 아래에서 §05|4) 생활영역과 거주환경 - 자원의 교환, 정보제공, 대처기술과 같은 것을 담당
+1|39|다음은 §0r적 §1w에 대한 설명이다. 이 중 적합하지 않은 설명을 §29.|3) 이분법적이고 단선적인 사고에 기초함.
+1|40|생태도§01 §02|4) 가족 안의 상호작용과 역할을 면밀히 파악할 수 있음.
+1|41|개인이 일상생활을 통하여 직접적으로 대면하는 환경으로서 개인별로 독특성을 지닌 환경의 수준은 §0f|3) 미시§1u
+1|42|§0r적 §1w에서 설명하는 환경의 수준에 대한 내용으로 §02|3) 외적수준의 환경의 예는 개인의 일상적 경험에 영향을 주는 학교, 직장, 교회등의 일반적 환경임.
+1|43|개인과 환경 양자 사이의 적합도가 비교적 양호한 §24이다. 상호적합이 잘 이루어진 상태에서는 인간과 환경이 상호긍정적인 영향을 주고받으면서 상호적응적 §21이 향상된다. 이 §23은 §0f|1) 적응
+1|44|§09과 관련된 4§1u 중 §0b에게 도움을 요청하거나 어떤 §2n 해결을 위해 §0b와 공동의 노력을 기울이겠다는 묵시적 계약상태에 있는 사람은 §0f|2) §0a §1u
+1|45|일반§1u적 §1w§01 §02|1) 원인-결과로서 §0a §2n를 이해함.
+1|46|경계§01 §05|4) 명료성, 유연성, 투과성이 분리된 §23이다.
+1|47|다음이 설명하는 §23은 §0f §26부분들은상호의존적이며,전체로서의미를가지고있다.상호§2o를맺고있는구성단위들의집합체이지만구성단위들은단순집합이아니라하나의천체또는단위로서의미를갖는다.따라서전체는각부분의합보다크다고정의할수있다.|1) §1u
+1|48|비교적 안정적인 구조를 유지하려는 속성으로서, 이 속성으로 인해 §1u는 때로 개선되고 §2d되기 보다 과거의 익숙한 구조로 회귀하기도 한다. 따라서 이 속성은 §1u의 §2d과 유지를 때로 저해한다고도 볼 수 있다. 위 내용이 §0g§23은 §0f|2) 항상성
+1|49|§1u의 경계§01 §05|3) 경계의 속성과 §1u의 특성은 상관없음
+1|50|개방§1u§01 §05|3) 개방§1u의 에너지 교환을 엔트로피라고 함
+1|51|PIE는 4가지의 축을 기본구조로 가지고 있다. 이 네가지 축에 입각하여 다면적 §1t을 하고 기록을 하는데, §0h그 성격이 다른 하나의 축을 §29.|4) DSM-Ⅳ에 입각한 진단
+1|52|§09의 §23적 틀이 갖는 유용성§01 §05|1) 하나의 일관된 실천§1w, §1v, 모델을 통해 §0a의 복잡한 §2n를 해결
+1|53|환경 속의 인간§01 적절하지 않는 것을 §29.|4) 미시적 수준의 §09 활동을 의미함.
+1|54|§25 실천틀이 갖추어야 할 속성으로 §05|2) §0a가 경험하는 §2n와 역§21을 강조
+1|55|§0h환경 속의 인간의 §23으로 잘못 설명된 내용은 §0f|2) §0b는 개인변화 촉매인의 §22만 한다.
+1|56|§0i설명 중 §05|3) 기록 내용 공개는 §0a의 허락과 무관함.
+1|57|§2p 갈등의 해결책으로 Zastrow의 §2p갈등 해결을 위한 지침§01 §05|2) 외부§2p에 대한 명확한 이해 : §0a의 개인적 §2p관을 밝혀주는 작업
+1|58|§0i§2p갈등 상황이 §0g내용은 §0f §26§2q적딜레마가가장빈번히야기될수있는상황으로§0b는두개또는그이상의경쟁적§2p와직면했을때§2q적딜레마에빠지게된다.자주§2n가되는§24는§0a의§1b이라는§2p와인간의생활보호라는§2p§2n이다.|3) §2p 상충
+1|59|§2q적 딜레마에 부딪쳤을 때 순차적으로 고려하는 A-B-C-D-E-전략의 순서로 가장 §2a|1) 평가-도움되기-결과와 자문-의무-교육
+1|60|§0i사례에서 보이는 §2p갈등의 상황은 §0f §26영희(12세)와철이(8)는아버지(45세,막노동)에게심한학대를받는아동으로C복지관의방과후공부방을이용하고있다.영희와철이는학교에서집단따돌림을당하고있으며,철이는따돌림을당하면그만큼싸움을하는등많은§2n행동을보이고있다.§0b가|2) §0a §1u의 다중성
+1|61|A-B-C-D-E 전략에 대한 설명 중 §28|4) 교육 : 누구를 보호해야할 의무가 있는가를 고려함
+1|62|§09현장에서 직면할 수 있는 §2q적 딜레마 상황을 다루는 방법§01 가장 §2a|3) §0a와 상호작용하는 외부§1u들과의 §2o까지 고려하여 다면성들을 고려하여 결정해야 함.
+1|63|§09의 §2p§01 §05|2) §0b는 반드시 일반화 된 §2p기준에 맞추어 §2q적 선택을 하여야 함.
+1|64|§09에서의 주요§2p§01 바람직하지 않은 것은?|4) §2r적인(institutional) 대책보다는 잔여적(residual) 대책을 지향함
+1|65|§2q§01 §2a|3) 옳고 그름에 대한 도덕적 지침
+1|66|§09 활동을 흔히들 물고기를 잡아주는 것이 아니라 잡는 방법을 알려주는 것으로 이야기한다. 여기에서 의미하고 있는 §09활동의 목표는 §0f|4) 자신의 역량을 확대하고 §2n해결능력과 대처능력을 증진
+1|67|§0y와 §0z 운동§01 §02|4. §0z 운동 : 환경의 변화보다 개인의 변화에 초점을 둠
+1|68|다음은 §09에 대한 핀커스와 미나한(Pincus & Minahan, 1973)의 정의이다. 이 정의에 포함되어 있지 않는 내용은 §0f §26§09은사람과자원§1u간의연결과상호작용이다.|4) §0a의 강점을 중점으로 실천함
+1|69|§09은 사람과 자원§1u간의 연결과 상호작용이라고 핀커스와 미나한이 정의를 내렸다. 이 정의의 의미로 §05|1) 개인의 심리치료에 초점을 두고 미시적 실천을 지향했다는 점.
+1|70|§0b가 주로 옹호자, 행동가, 운동가등의 §22을 하는 §09활동은 §0f|2) 제공§2s가 부족하거나 §2n가 발견될 시 시정을 요구하는 활동
+1|71|§0i설명 중 그 내용이 다른 하나를 §29.|4) 자유주의나 진보주의, 급진주의적 사상에 기반하여 활동하였다.
+1|72|§09의 역사적 §2d과정§01 §05|3) 전문적 §09의 출현(19세기말~1900년) : §09에 관련된 교육과 훈련이 강화
+1|73|다음은 §0y와 §0z운동을 차례로 비교한 내용이다. 이 중 그 내용이 반대로 묶인 것을 §29.|2) §2s : §0y - §0a 중심 // §0z운동 - §0b 중심
+1|74|§09의 전통적인 대상으로 대부분의 §24 직접적으로 §2s를 제공하는 형태로 §09 활동이 이루어지는 대상이다. 여기에서 설명하는 §09 대상은 누구인가?|2) 개인
+1|75|§09의 구성요소§01다. 이중 잘못 설명된 것은?|1. §2n : §2n를 경험하거나 욕구를 가진 사람, 즉 §0a
+1|76|§0h§09에 대한 협의의 §23으로 가장 §2a|3) §0a가 필요로 하는 §2s를 직접적으로 옮기는 실천적 활동
+1|77|집단을 대상으로 하는 §09에서 그 구성원간의 상호작용 과정에서 그들이 가지고 있는 §2n나 욕구가 해소되는 것을 목표로 하는 집단으로 동료애와 소속감 동질감을 가질 수 있는 특성을 가지고 있는 집단 모델은 §0f|3) 치료모델
+1|78|§09의 §1s대상의 수준§01다. 주로 §0a, 그 가족 및 영향을 직접 주고 있는 개인들, 개인들이 가장 친밀한 상호작용 과정에 §1s하는 활동은 §0f|1) 미시적 수준
+1|79|§25와 §09을 비교하는 내용으로 잘못된 것은?|4) §25 : 치료과학, 사후적 ---- §09 : 예방과학, 사전적
+1|80|개인에 대해 그리고 개인과 사회 환경 사이의 §2o에 대해 의식적인 조정을 통해 개인의 §2d을 이루어나가는 과정 이라는 §09 정의에 포함되어 있는 내용이 아닌 것은?|3) 권한부여(Empowerment )의 §23
+1|81|§0k괄호(①)안에 들어갈 내용을 쓰시오. §26침묵에는나름대로의미를갖고있기마련이므로§0b는상황에따라각기다른의미를파악하기위하여노력하여야한다.침묵은크게두가지로구분이되는데,(①)은개인과그를둘러싼환경에대한의미있고§2c정보를전달하는비언어적인기간이고,다른 하나는 §0a의 불안, 초조와 같은 정서가 반영되거나 §2c정보를 숨기기 위한 침묵상태이다.|생산적 침묵
+1|82|§0k§0g것은 §0f §26두사람이상이서로의미를주고받으면서점검하는상호작용과정으로정의할수있음|§0o
+1|83|§0i설명에서 ( ② )는 §0f §26침묵에는나름대로의미를갖고있기마련이므로§0b는상황에따라각기다른의미를파악하기위하여노력하여야한다.침묵은크게두가지로구분이되는데,첫째는개인과그를둘러싼환경에대한의미있고§2c정보를전달하는비언어적인기간이고,( ② )는 §0a의 불안, 초조와 같은 정서가 반영되거나 §2c정보를 숨기기 위한 침묵상태이다.|§2n성 침묵
+1|84|괄호안에 들어갈 말은 §0f §26()은§0b가§0a의메시지를정확하게받아들여이해하고있음을끊임없이§0a에게전달해주는적극적인청취활동이다.§0a가자신이정확하게이해받고있다고생각할수있도록하는피드백과정이다.|적극적 경청
+1|85|다음 예문에서 괄호안에 들어갈 내용은 §0f §26( )은 면접의 시작에서 §0b가 가장 먼저 유의하여야 할 점이다. §0a는 도움 요청에 대한 양가감정을 갖게 되며 §2n상황을 어디서부터 설명할지에 대한 혼란을 경험할 수 있다. 이러한 감정들을 적절히 다루는 것이 후속 §2o에 영향을 주기 때문에 첫 면접에서는 §0a가 느끼는 정서적 상태를 잘 다룰 수 있도록 해야한다.|불안
+1|86|전문적 §2o의 기본요소 중 아래의 설명에 해당하는 것은 §0f §26§0b가§0a의이야기를경청해온결과,어떤모순점이나다른점이발견되면이를§0a에게이야기해주는것도때론필요하다.§0a의변화를방해하는감정,생각,행동들을§0a가인식하도록돕는직접적인방법이다.|대응 혹은 직면
+1|87|임상§09을 좀 더 §2d시키기 위한 노력으로 연구와 실천을 연결하는 활동이 중요시되고 있다. 실천활동에 대한 효과성을 과학적으로 보여주고 테스트 하는 것을 강조하는 새로운 §09§1w은 §0f|증거기반실천
+1|88|여성다움, 남성다움과 같은 §23은 사회적 성§22, 성차별과 관련된 §23을 양산하고 이로 인해 다양한 사회적 §2n가 대두되고 있다. 성인지§1w에서 설명하는 성§23을 무엇이라 부르는가?|젠더 / Gender / 사회적 성 / 사회문화적 성
+1|89|이 §1w은 최근 우리사회의 인종적, 문화적 다양성에 입각하여 대두되고 있는 새로운 실천 §1w이라고 할 수 있다. 한 사회 내 존재하는 다양한 인종이나 집단들의 문화는 지배적인 하나로 동화되지 않기에 서로 인정하고 존중해야 한다는 §09§1w은 무엇일까?|다문화§1w
+1|90|강점§1w을 나타내는 용어 및 요소들 중 다음이 설명하는 것은 §0f §26-§0a가인생에서경험하는역경은인생의상처가될수있지만,그것자체가인생을§2n상황으로몰고가는결정적요소가되는것은아님 -역경속에서되튀어오르는인간의성질이탄력성임 -세상의도전과요구속에서지속적으로자신의역량과통찰력을신장시킴|탄력성
+1|91|개인 대 환경의 적절한 결합을 의미하며, 개인이나 환경 양자 사이의 적합도가 비교적 양호할 §24 적응이 잘 된 상태라고 하는데, 이 §23은 §0f|적응
+1|92|개인의 적응적 욕구와 환경의 질이 어느 정도 부합되는가와 관련된 §23은 §0f|적합성
+1|93|§0r§1v에서는 개인이 지각한 요구와 이러한 요구를 충족시킬 수 있는 자원 사이의 불균형 상태를 스트레스라고 보고 있다. 이러한 스트레스를 경험함으로써 개개인은 정서적 고통을 통제하기 위한 나름대로의 기술과 적응전략을 보유하고 있다고 보는데 이 §23은 §0f|대처능력(대처기술)
+1|94|환경의 네 가지 수준 중 다음이 설명하는 것은 §0f §26-전체환경중에서미시수준환경에직,간접으로영향을주어미시수준환경의성격과§21을결정하는환경으로일반적환경특성을가지고있음 -개인의일상적경험에영향을주는학교,직장,교회등의일반적환경특성,개인이이용할수있는§1d의자원§1u|중간수준
+1|95|유사한 조건하에 놓여 있는 §1u들이라 할지라도 §1u 내의 구성 요소들간의 상호작용 양상 또는 §1u 밖의 다른 §1u들과의 상호작용 양상과 특성에 따라서는 상이한 최종상태가 초래될 수 있다. 위에서 설명하는 §23은 §0f|다중종결
+1|96|§1u론적 §1w에서 이것은 긍정적 의미도 부정적 의미도 아닌 복잡한 적응§1u에 없어서는 안될 기본 특성으로 간주한다. 이 §23은 §1u의 생명력이자 §1u를 활동으로 몰아가는 에너지이다. 이 §23은 §0f|긴장 / 혹은 스트레스
+1|97|§1s대상의 수준 중 다음이 설명하는 §23은? §26-§0a의삶에영향을미치는전체사회나국가의복지§1u를대상으로하는실천활동 -국가나사회의복지§2z개발,§2z분석,§2z대안발굴및제시활동을주로함 -§0a를직접만나기보다는간접적인§25§2s지원형태로이루어짐 -간접실천|거시적 수준
+1|98|§09의 구성요소 중 펄만이 구분한 4P는 §0f|§2n(Problem), 사람(Person), 장소(Place), 과정(Process)
+1|99|비언어적 §0o에 대하여 설명하시오.|비언어적 §0o은 면접에서 매우 §2c정보원천이 될 수 있다. 전체 §0o의 2/3이상을 차지하고 감정적인 정보를 많이 표현한다. 말(언어자체)을 통한 의사교환이 아니라, 음성의 고저, 얼굴표정, 침묵, 외모의 청결도등이 의미하는 내용을 파악하는 것이 비언어적 §0o이다.
+1|100|성인지§1w §23을 설명하시오.|성인지(gender-sensitive) §1w은 가부장주의 사회에서 당연시되던 남녀의 고정관념화된 성§22분담이나 불평등과 같은 기존 질서에 대한 의문을 제기하면서 나타났다. 사회문화적 성(gender)이란 여성다움, 남성다움과 같이 사회문화적으로 규정되는 성 §23으로, 이는 성§22과 관련되어 있다.
+2|01|§0c에 관한 내용으로 옳은 것을 모두 고른 것은? §26 "가. 사회통합에 기여한다. 나. §2r적 §23으로 볼때는 권리성은 약하다. 다. §0c에 의하 소득재분배는 시장 밖에서 발생한다. 라. §0c은 §2p중립적이다. "|2) 가, 다
+2|02|§0c의 정의§01 §07|4) 경기부양을 목적으로 한다.
+2|03|§0c의 §23§01 §03|4) 개인을 단위로 한다.
+2|04|§0c의 포괄범위와 관련된 내용이라고 볼 수 없는 것은?|3) 사회적약자를 대상으로 하는 시혜적 성격이 강하다.
+2|05|§0v을 최초로 실시한 국가는 어느 나라인가?|독일
+2|06|강단사회주의자의 주장이라고 볼 수 없는 것을 §29|1) 자유방임주의를 배격하고 사회주의를 §2z에 수용하였다.
+2|07|국가별 §0c§01 §03|2) 영국은 §0w 중심의 사회§2z을 실시한다.
+2|08|다음중 §0v을 시장에 맡겼을 때 나타나기 쉬운 도덕적 해이와 역의 선택§01 중 잘못된 것은?|2) 보험에 가입한 사람들이 사고를 방지하려는 노력이 줄어든 것은 역의 선택이다.
+2|09|국민최저생활보장(national minimum)을 목적으로 다양한 §0c을 §2d시켰으며, 의료에 있어서도 모든 국민들에게 별도의 비용 부담없이 기본 의료§2s를 제공하는 국민보건§2s(National Health Service, NHS)를 가장 먼저 도입한 국가는?|2) 영국
+2|10|소득재분배§01 §07|2) 수직적 배분배 §21은 약하다.
+2|11|수직적재분배의 §21을 하는 대표적인 §0c은 §0f|§0w
+2|12|소득재분배§01 옳은 것으로 묶인 것을 §29. §26"가. 우리나라의 §1q은 수평적 재분배성격을 갖는다. 나.수평적재분배는누진적재분배의 효과가가장크다. 다.단기적재분배는적립방식의공적연금을들수있다. 라.§0c에의한소득재분배 는이차적으로시장밖에서일어난다."|2) 가, 다
+2|13|세대간 재분배의 대표적인 §0v은 §0f|부과방식 공적연금
+2|14|다음사례에 해당하는 §0c의 역§21은 §0f §26김상렬씨는비정규직으로직장을다니다가최근에그만두게되었다. 다음직장을구할때까지§1l공단에서실업급여가나오기때문에천천히직장을알아보려고생각하고있다.|실업의 함정
+2|15|다음사례에 해당하는 §0c의 역§21은 §0f §26김명자씨는최근넘어지면서무릎에상처가났다.특별히아픈곳은없지만병원에지속적으로가서물리치료를받고있다.|도덕적 해이
+2|16|다음 보기에서 그 성격이 다른 것을 §29|4) 의료보호§2r의 의료이용일수 제한
+2|17|§0c의 목표중 차원이 다른 하나는?|4) 사회 §21적 목표
+2|18|§0k성격이 다른 §0c의 목표는 §0f|2) 자립성
+2|19|모든국민들에게 동등한 교육의 기회를 제공하여 불평등 해소를 위한 §2z을 마련하였다. §0c의 §2p 중 무엇에 초점을 둔 것인가?|3) 기회의 평등
+2|20|§0c의 §2p§01 §03|3) §0v§2r는 기회의 평등원리를 적용한다.
+2|21|우리나라 §25§2r 중에서 사회적 적절성을 반영하고 있는 §2r는?|1) §0w
+2|22|국민들의 일정한 복지 수준을 보장하기 위해 정부가 의도적으로 선택한 방침 혹은 행동지침을 무엇이라 하는가?|§0c
+2|23|파레토효율에 관한 설명으로 §06|3) 국가가 강력한 소득재분배로 분배를 이루는 것이 효율적이다.
+2|24|효율성과 관련된 §23이다. §06|1) §0c의 주요목표이다.
+2|25|사회적 적절성에 관련된 설명으로 §07|3) 사회적 적절성을 달성하기 위해서는 국가보다 시장이 효과적이다.
+2|26|우리나라의 '드림스타트'§2r는 어떠한 평등§23과 관련이 있는 §2r인가?|기회의 평등
+2|27|신우파가 주장하는 국가§1s에 대한 생각으로 적절하지 못한 것은?|4) 어떠한 영역에서도 국가§1s이 이루어져서는 안된다.
+2|28|§12 입장으로 §2a|4) §0v§2r의 민영화를 실시한다.
+2|29|조지와 윌딩이 주장하는 §1g 모형이 아닌 것은?|3) 적극적 집합주의
+2|30|조지와 윌딩이 제시한 §25 사상에 관한 설명으로 §07|2) 소극적집합주의는 국가 §1s에 대한 입장에서 반집합주의와 동일하다
+2|31|§12§01 §05|4) 국가§1s을 매우 §2c생각한다
+2|32|조지와 일딩의 이념 중 §13의 확대를 가장 지지하는 이념은 §0f|사회민주주의
+2|33|§0c에서 '성(gender)'을 고려해야 한다는 이념은 무엇인?|1) 페미니즘
+2|34|조지와 윌딩의 §1g 설명으로 §03|2) 소극적 집합주의에서는 개인의 자유와 집단의 책임을 강조한다.
+2|35|§0c이념§01 맞는 것을 §29|3) 마르크스주의는 §13가 자본주의 체제를 강화하는 수단이라고 본다.
+2|36|§0c 이념에 관한 설명으로 §07|2) 마르크스주의는 §13의 확장을 통한 자본주의 경제체제의 안정을 지향한다.
+2|37|영국의 §13 §2d에 관한 설명으로 §03|3) 작업장법은 교구의 작업장을 전면적으로 폐쇄하였다.
+2|38|각국 §0c의 역사§01 §07|3) 미국은 1935년 §0u법을 실시하여 전국민 §1k을 시행하였다.
+2|39|영국의 신§11(1934)의 내용으로 §28|4) 작업장 구호의 폐지
+2|40|영국의 구빈§2r§01다. §28|3) 신§11은 모든 원외구조를 완전히 철폐하였다.
+2|41|영국의 §0c이 §2d하는 과정에서 구빈의 책임이 국가에 있음을 처음으로 명시한 법은?|§10구§11
+2|42|§10§11§01 §2a §26"가. 노동능력의 유무에 따라 빈민을 구분하였음 나. 이전까지 빈민구제 관련 법령을 집대성함 다. 구빈행정을 담당하는 행정기관을 수립함 라. 빈민의 자유로운 이동을 금지함."|1) 가, 나, 다
+2|43|독일의 비스마르크 §0v의 성격§01 적합한 것은? §26"가.§2r적빈곤예방책으로응급적구§11과는차이가있다 나.자선이아닌사회적권리로접근하였다 다.사회적위기에놓였을때소득보장에중점을두었다 라.주된§0v대상자는근로무능력빈곤계층이었다."|1) 가, 나, 다
+2|44|공제조합§01 §03|1) 독일은 17세기경 국가의 계획하에 등장하였다.
+2|45|미국의 §0u§2z§01 §05|3) 미국의 AFDC는 현재 시행되고 있는 §0w §2z이다.
+2|46|§13의 축소이유로 §05|4) 복지수급자의 대폭감소
+2|47|사회주의적 §13 노선과 §12적 시장경제 노선을 지양하는 새로운 §2z노선을 가르키는 용어는 §0f|제3의 길
+2|48|서구의 §13 위기 이후 위축된 실제 사례와 관련이 없는 것은?|4) 복지급여 개시연령이 앞당겨졌다.
+2|49|§13의 §2d과 위기에 관한 설명으로 §07|3) §13위기기의 대처리즘과 레이거노믹스는 강력한 사회민주주의에 기반하였다.
+2|50|베버리지보고서에서 규정한 영국의 5대 사회악에 해당되지 않는 것은?|1) 자만
+2|51|§12 입장으로 §2a|4) §0v§2r의 민영화를 실시한다.
+2|52|§12§01 §05|4) 국가§1s을 매우 §2c생각한다
+2|53|사회§2z§2d§1v과 그 설명으로 잘못된 것은?|2) 수렴§1v:유사한 정치§2r를 가진 국가들이 비슷한 수준의 §13로 수렴되는 경향을 말한다.
+2|54|정부가 §0c을 도입하고 확장하는 이유가 시민들에 대한 인도주의적 §2p의 구현으로 간주하는 §0c §2d§1v은 §0f|사회양심론
+2|55|§25 §2d에 관한 §1v중 사회복지란 사회에 존재하는 타인의 어려움을 도우려는 이타심, 양심의 발로에서부터 출발하여 이러한 선의의 집합이 거시적인 §0c, §2r화의 기본동기가 된다는 §1v은?|4) 사회양심이론
+2|56|사회양심§1v과 정반대의 입장을 보이며, §25 §2z이 주 목적이 인도주의나 양심의 실현이 아니라 사회안정 및 질서의 유지와 같이 숨은 목표를 가지고 있다는 점을 강조한 §1v은?|음모§1v
+2|57|다음 보기 중 사회§2z의 §2d을 낙관적입장에서 설명한 §1v은 §0f|1) 사회양심이론
+2|58|다음 보기중 사회§2z§2d§1v에 대한 설명이 옳은 것을 모두 고른 것은? §26"가. 시민권론은 정치권의 실현을 통해 완전한 시민권의 실현이 가능하다고 본다. 나. 수렴§1v은 산업화로 인한 인구사회 구조변화에 주목한다. 다. 사회양심이론은 사회의 양심이 §2z을 §2d시킨다고 본다. 라. 음모§1v은 §0c의 주목적은 인도주의나 양심을 실행이라고 본다. “|3) 나, 다
+2|59|선진강대국의 정치경제가 개발도상국에 영향을 미쳐 저개발국가의 §0c이 §2d한다고 보는 §1v은 §0f|4) 종속§1v
+2|60|시민권론§01 옳은 것으로만 묶인 것을 §29 §26"가.§2r적복지와관련있다. 나.시민권으로부터§0c이출현되었다고본다. 다.잔여적복지에서§2r적복지로변화하는것이자연스럽다고보았다. 라.경제§2d과관련이있다."|1) 가, 나
+2|61|<보기>에서 설명하는 §0c §2d§1v은 §0f §26"가.긴밀한국제§2o가이루어지는현대사회의특성을반영하였다. 나.지리상으로인접한국가나긴밀한§2o에있는국가간의§2z확산을설명한다"|확산§1v
+2|62|사회§2z을 여러 집단, 복지수혜자 조직까지 포함한 여러 이익집단간 타협의 결과로 이해하는 §1v은 §0f|2) 다원주의론
+2|63|§0c의 §2d로 국내환경 뿐만 아니라 국제환경까지 고려한 §2d§1v은 §0f|1) 확산§1v
+2|64|마샬이 말한 시민권 중 복지에 관한 권리와 밀접한 §2o에 있는 권리는 §0f|사회권
+2|65|마샬이 말한 시민권의 종류에 해당하지 않는 것을 §29|4) 인권
+2|66|윌렌스키와 르보의 모형§01 §03|1) §25를 포괄하는 유사한 §1w을 비교한다.
+2|67|티트머스의 §25 §1z화 중 산업성취모형에 관한 설명으로 §05|4) 빈곤은 완전히 퇴치될 수 있다고 주장한다
+2|68|§0w프로그램을 강조하는 §25모형을 §29|2) 보충적모형
+2|69|퍼니스와 틸턴의 모형§01에 해당하는 것을 §29.|3) 시장에 대한 국가의 §1s방법을 기준으로 국가를 구분한다.
+2|70|어떤 모형§01인가? §26규제되지않은시장에대한국가의§1s방법에따라국가를적극국가,§0u국가,§13로구분한다.|3) 퍼니스와 틸턴의 모형
+2|71|티트머스의 §2r적 재분배모형에 해당하는 내용을 §29.|1) 평등과 재분배§2z을 강조한다.
+2|72|§25모형에서 시장을 강조하는 국가에 해당하는 것을 §29.|2) 자유방임의형
+2|73|§15은 §25모형을 3가지로 §1z화하였다. 구분의 기준 3가지를 쓰시오|§14의 정도, 계층화의 정도, 국가와 시장의 상대적 §22
+2|74|에스핑엔더슨의 §1z에 따라 §13를 구분할 때 다르게 분류할 수 있는 나라를 §29.|1) 독일
+2|75|§15의 §13 §1z화에 따라 §14의 정도가 가장 큰 §1z부터 작은 순으로 옳게 나열한 것은?|4) 사회민주주의-조합주의-자유주의
+2|76|근로자가 자신의 노동력을 상품으로 시장에 내다 팔지 않고서도 살 수 있는 정도를 무엇이라고 하는가?|§14
+2|77|무엇§01인가? §26무엇에대한설명인가?|계층화
+2|78|사민주의 §13가 완전고용을 추구하는 이유가 무엇인지 설명하시오.|사회연대적이고 보편적이며, §14를 추구하는 §13를 유지하기 위한 막대한 비용을 충당하는 것은 거의 모든 사람이 일을 함으로써 가능하며, 소수만 사회적 이전을 통해 살아가도록 해야 하기 때문이다.
+2|79|§0c의 형성과정을 올바른 순서로 나열한 것은? §26가.의제형성나.사회적이슈다.대안형성라.§2z집행마,§2z결정|4) 나-가-다-마-라
+2|80|§2z결정과정§01 §27|3) 공중의제는 대중에게 많은 관심을 받고 정부에 의해 해결되는 것이 정당하다고 인식된다.
+2|81|사회§2n의 조건에 해당하지 않는 것은?|1) 그 현상의 원인이 어디에서 기인하는지는 중요하지 않다.
+2|82|§0h의제가 되기 어려운 §24를 §29.|4) 가족의 §21이 약화되고 있다.
+2|83|사회§2n가 사회적 이슈로 전환되기 위해 필요한 조건은 §0f|1) 이슈촉발장치와 이슈주도자
+2|84|사회§2n의 이슈화에 가장 적합한 집단은?|2) §25전문가
+2|85|국민들의 요구에 의해 §2z의제가 설정되었다. §2z의제 설정 §1z은 §0f|1) 외부주도형
+2|86|§2z의제설정에 영향을 미치는 요인이 아닌것은?|1) §2z§2n가 지니는 특성은 관련이 없다.
+2|87|§2z 결정자들의 이해와 관련하여 극소수의 사람이 흥정 과정에 참여하여 의식적으로 공중의제화되는 것을 막거나 최소한의 수정만으로 집행하고자 할 때 나타나는 §2z의제설정 §1z은 §0f|3) 내부주도형
+2|88|정부의 의제 항목으로 채택되며, 그 해결책으로서의 §2z으로 전환되기 위해서 논의되는 것을 무엇이라 하는가?|이슈
+2|89|코브와 로스의 모형 §1z중 무엇에 해당하는가? §26정부에서외교§2z을변화시킬필요가있어서이에관한의제를설명하였다.|내부접근모형
+2|90|코브와 로스의 모형 §1z중 무엇에 해당하는가? §26우리나라의1970년대새마을운동이해당한다.|동원모형
+2|91|§2z결정의 정치적 성격때문에 합리모형이 추구하는 완전한 힙리적 결정은 불가능하고 실제로 §2z은 점증적으로 결정한다고 주장하는 §2z결정모형은 §0f|2) 점증모형
+2|92|최적모형§01 §03|2) 조직의 응집력이 아주 약한 상태에서 이루어지는 비합리적 의사결정모형이다.
+2|93|§2z형성모형§01다. 맞는 설명을 §29|4) 드로어가 제시한 최적모형은 §2z결정을 §1u론적 시각에서 파악한다.
+2|94|§0c 결정모형에 관한 설명으로 §07|2) 혼합모형은 합리모형과 제한적 합리모형의 절충적인 성격을 갖는 모형이다.
+2|95|급변하는 혼란상태에서 몇가지 흐름이 우연히 맞아서 §2z이 결정된다고 보는 §2z형성모형은 §0f|쓰레기통모형
+2|96|§2z 집행의 §1y에 해당하는 내용이 아닌 것은?|1) §2z목표를 달성하는 직접적 목표가 됨
+2|97|§0c의 분석적 접근 방법 중 산출(product)분석§01 §07 §26"보기 ㄱ. 다양한 정치집단, 정부, 조직간의 §2o 및 상호작용이 §2z형성에 어떻게 영향을 미치는 가를 분석하는 데초점을 준다 ㄴ. 프로그램 결과를 기술하고 평가하는 데 관심을 둔다 ㄷ. §1j법 개정과정분석, §0l§2r 형성과정 분석 등을 예로 들 수 있다 ㄹ. 4가지 선택의 차원과 3가치 축을 이용하여 §2z선택의 형태와 내용을 분석한다“|1) ㄱ,ㄴ,ㄷ
+2|98|§2p 있는 성과를 달성하기 위해서 필요한 노력을 무엇인가에 초점을 둔 §2z 평가 기준은 §0f|2) 능률성
+2|99|§0k성격이 다른 평가는 §0f|4) 집행과정
+2|100|§2z분석가는 노인복지§2z에 타나난 §2z 내용을 대상자, 급여내용, 전달방법, 재원조달방법등이 어떤 §2y을 토대로 이루어졌는지 분석하여 그 결과를 발표하였다. §2z분석 §1z은 §0f|산출분석
+3|01|우리나라 §25법§01 §07|4) §25법은 사회법으로서 과실책임의 §1x에 기초하고 있다.
+3|02|시민법과 관련된 §23으로 §27|1) 자유방임
+3|03|§0v에 적용되는 원리는?|1) 위험분산
+3|04|§0u에 포함되지 않는 것은?|4) 치안
+3|05|§0c§01 §07|4) §25법은 §0c에 비해 넓은 §23이다.
+3|06|사회법의 원리에 해당하지 않는 것은?|4) 과실에 대한 자기책임
+3|07|인권의 상호의존성§01 §27|3) 인권에는 예외가 없어야 한다.
+3|08|사회권과 관련된 §23으로 §07|2) 자유주의
+3|09|§25법의 가장 기초가 되는 §23은?|1) 인권
+3|10|§1h의 §1z에 해당하지 않는 것은?|2) 형사소송
+3|11|특별행정심판§01 §07|4) 민사소송의 한 형태이다,
+3|12|헌법재판소에 제소하여 침해된 기본권의 구제를 청구하는 §2r는?|2) 헌법소원
+3|13|§10 §11§01 §07|4) 의회를 통하여 결정된 법이다.
+3|14|영국 최초의 §25법은?|1) §10 §11
+3|15|국가 §1s을 최소화하는 것을 지향하는 법은?|2) 신민민법
+3|16|아동노동을 금지하는 것과 관련이 없는 법은?|4) §10 §11
+3|17|§0v을 최초로 도입한 국가는?|2) 독일
+3|18|영국의 신§11의 §1x이 아닌 것은?|4) 복지다원주의 §1x
+3|19|우리나라 §0v 중 가장 빨리 도입된 것은?|2) §1m법
+3|20|§0b 자격§2r가 도입된 시기는?|2) 1980년대
+3|21|§0h의미가 다른 §23은?|4) 노동의 유연화
+3|22|중증장애인을 지원하는 것을 주목적으로 하는 법률은?|2) 장애인연금법
+3|23|§0h성격이 다른 법률은?|4) 의료보험법
+3|24|아동권리보장원의 기반이 되는 법은?|3) 아동복지법
+3|25|§0h가장 하위의 법은?|4) 조례
+3|26|§0h법령에 해당되지 않는 것은?|4) 행정규칙
+3|27|전 국민을 대상으로 하는 법이 아닌 것은?|4) 규칙
+3|28|입법 형성 과정§01 §27|4) 국회의 전원위원회는 필수사항이 아니다.
+3|29|법률의 제정에 관한 내용으로 §27|4) 모든 법률안은 법제사법위원회를 거친다.
+3|30|§25법의 §1u§01 §27|2) 아동복지법 시행령은 대통령이 정한다.
+3|31|국제규범§01 §07|4) 국제법규는 그 내용이 의무적으로 국내 입법에 반영되어야 한다.
+3|32|근로조건의 국제적 기준을 설정하는 것과 관련된 국제기구는?|2) ILO
+3|33|OECD 국가 중 사형을 집행하고 있는 국가는?|1) 미국과 일본
+3|34|아동노동금지와 관련된 현재의 국제적 흐름?|3) 즉각 근절론
+3|35|국내에 거주하는 외국인에게 §0u§2r를 적용하는 것과 관련된 조약은?|1) §0u협정
+3|36|국제 아동입양 협약이 강조하는 §1x이 아닌 것은?|4) 선진국 입양 우선
+3|37|§25의 법적 실천§01 §07|1) §0b가 주도하여 §0a의 법적 §2n를 해결해주어야 한다.
+3|38|개별가구의 소득평가액과 재산의 소득환산액을 합산한 금액을 의미하는 용어는?|1) 소득인정액
+3|39|의무고용률을 초과하여 장애인을 고용하는 사업주에게 지급하는 지원금은?|2) 고용장려금
+3|40|헌법재판소의 결정 중 즉시 현행법의 효력이 상실되는 결정은?|1) 위헌결정
+3|41|장애인고용부담금이 적용되는 기준은?|2) 상시근로자 100인 이상
+3|42|장애인고용부담금 부과처분과 관련한 헌법재판소 결정(2001헌바96)의 내용으로 §07|4) 대통령령이 정하는 일정수 이상의 근로자를 고용하는 사업주는 기준고용률 이상에 해당하는 장애인을 고용해야 한다고 규정한 것은 헌법에 불합치한다.
+3|43|§1i§01 §07|1) 주민투표로 선출된 대표자가 지역의 현안에 대해 간섭없이 독자적으로 결정한다.
+3|44|주민참여 중 행정참여에 해당하지 않는 것은?|4) 주민투표
+3|45|주민참여 중 직접민주제에 해당하지 않는 것은?|3) 주민참여예산§2r
+3|46|자치법규에 관한 설명으로 §07|1) 지방의회는 규칙 제정권을 갖고 §1i단체의 장은 조례 제정권을 갖는다.
+3|47|§25조례에 관한 설명으로 §27|4) 법령에 위반한 조례는 효력이 없다.
+3|48|학생인권조례를 최초로 채택한 §1i단체는?|1) 경기도
+3|49|§0u기본법상 §0u수급권에 관한 설명으로 §07|4) §0u수급권은 구두로 통지하여 포기할 수 있다.
+3|50|국가와 §1i단체의 §0u 운영§1x에 관한 설명으로 §07|1) §0v은 §1i단체의 책임으로 시행하는 것을 §1x으로 한다.
+3|51|§0u기본법상 국가와 §1i단체에 관한 설명으로 §07|3) 국가는 §0u§2r의 안정적인 운영을 위하여 중장기 §0u 재정추계를 매년 실시하고 이를 공표하여야 한다.
+3|52|§0u기본법의 내용으로 §07|1) 국내외에 거주하는 외국인에게 평등주의의 §1x에 따라 §0u§2r를 적용하여야 한다.
+3|53|§0u 기본계획은 몇 년마다 수립하는가?|3) 5년
+3|54|§0u§2z의 기본 방향이 아닌 것은?|4) 무한경쟁
+3|55|§0u급여를 받고 있는 사람을 의미하는 용어는?|3) 수급자
+3|56|기초생활보장사업 등 §25업무의 효율적 추진을 위하여 행정기관에 배치하는 국가 및 지방 공무원의 현재 명칭은?|1) §25전담공무원
+3|57|§0u급여법과 관련하여 수급자격의 §2t 범위가 아닌 것은?|4) 수급권자의 인성
+3|58|§1j법상 급여의 종류에 해당하지 않는 것은?|2) 장해급여
+3|59|§1m법상 업무상 사고에 해당하지 않는 것은?|1) 출장기간 중 발생한 모든 사고
+3|60|§1m법상 업무상 재해를 입은 근로자 등의 진료ㆍ요양 및 재활 사업을 수행하는 기관은?|4) 근로복지공단
+3|61|§1m에서 보험료를 부담하는 주체는?|1) 사업주
+3|62|§1j 보험료 징수 업무를 담당하는 기관은?|1) §1k공단
+3|63|§1j 지역가입자의 보험료 금액은?|1) 기준소득월액의 9%
+3|64|국민§1k법상 직장가입자의 피부양자가 될 수 없는 자는?|1) 직장가입자의 배우자의 자매
+3|65|국민§1k법에서 가입자 및 피부양자의 질병·부상 시 제공하는 급여는?|1) 요양급여
+3|66|장기요양요원의 권리 침해에 관한 상담 및 지원 등을 수행하는 §0m법상 기구는?|4) 장기요양요원지원센터
+3|67|§0m법의 내용으로 §27|2) “노인 등”이란 60세 이상의 노인 또는 60세 미만의 자로서 치매ㆍ뇌혈관성질환 등 대통령령으로 정하는 노인성 질병을 가진 자를 말한다.
+3|68|§0m법상 장기요양급여에 해당하지 않는 것은?|3) 요양병원간병비
+3|69|§1l법의 내용으로 §27|4) 65세 이후에 고용되는 §24 §1l에 적용되지 않는다.
+3|70|§0l 법상 급여의 종류와 방법에 관한 설명으로 §27|4) 부양의무자의 부양과 다른 법령에 따른 보호는 이 법에 따른 급여에 우선하여 행하여지는 것으로 한다.
+3|71|§0l 법상 용어의 정의로 §27|4) 소득인정액이란 보장기관이 급여의 결정 및 실시 등에 사용하기 위하여 산출한 개별가구의 소득평가액과 재산의 소득환산액을 합산한 금액을 말한다.
+3|72|§0l 법의 내용으로 §07|4) 교육급여는 보건복지부장관의 소관으로 한다.
+3|73|§0l 법에서 §1n의 선정기준은?|2) 기준 중위소득의 100분의 40 이상
+3|74|§1n법에 관한 설명으로 §07|4) §1n 수급권자는 1종, 2종. 3종 수급권자로 구분한다
+3|75|§1n법상 §1n의 내용에 해당하지 않는 것은?|4) 화장 또는 매장 등 장제 조치
+3|76|긴급복지지원법의 처리 §1x은?|1) 선지원 후처리
+3|77|국가 및 §1i단체는 위기상황에 처한 사람에 대한 발굴§2t를 얼마나 자주 실시해야 하는가?|3) 연 1회 이상
+3|78|노인§1o의 적용 연령은?|2) 65세
+3|79|2021년의 노인§1o 기준연금액은?|2) 30만원
+3|80|만 18세 이상의 등록한 장애인 중 장애인연금법상 중증장애인에 해당하지 않는 자에게 지급되는 §0w는?|1) 장애수당
+3|81|개인이 인간다운 생활을 영위하기 위해 국가에게 §25급여나 §2s를 청구하여 받을 수 있는 권리는?|§25수급권
+3|82|§25수급권자가 부당하게 권리를 침해당할 §24 법적 절차를 통해 이의를 제기하여 그 권리를 회복하는 것을 의미하는 용어는?|§1h
+3|83|§0u과 관련하여 영국에서 1942년 제출된 보고서는?|베버리지 보고서
+3|84|최저임금법이 제정된 해는 몇년도인가?|1986년
+3|85|우리나라 법 §1u에서 가장 상위의 법규범은?|헌법
+3|86|10년 이상 사형을 집행하지 않는 국가를 의미하는 용어는?|실질적 사형폐지국
+3|87|법원의 재판을 통하여 형성된 규범으로서 특정한 소송사건에 관하여 담당 법관이 법을 해석·적용하여 내린 판단을 의미하는 것은?|판례
+3|88|장애인 의무고용 인원에 미달하는 수에 따라 사업주가 부담하는 부담금을 의미하는 용어는?|장애인고용부담금
+3|89|일정한 지역을 기초로 하는 §1i단체가 중앙정부로부터 상대적인 자율성을 가지고 그 지방의 행정사무를 자율적으로 처리하는 §2r는?|§1i
+3|90|주민들이 지방의 선출직 지방공직자에 대해 소환투표를 실시하여 그 결과에 따라 임기종료 전에 해직시키는 §2r는?|주민소환
+3|91|바우처라고도 불리며, 사회§2s의 수량 또는 그에 상응하는 금액이 기재된 증표를 의미하는 용어는?|사회§2s이용권
+3|92|생애주기에 걸쳐 보편적으로 충족되어야 하는 기본욕구와 특정한 사회위험에 의하여 발생하는 특수욕구를 동시에 고려하여 소득·§2s를 보장하는 맞춤형 §0u§2r를 의미하는 용어는?|평생사회안전망
+3|93|§0u급여를 제공하는 국가기관과 §1i단체를 의미하는 용어는?|보장기관
+3|94|§1m 사업을 관장하는 장관은?|고용노동부장관
+3|95|생활이 어려운 사람에게 §1n를 함으로써 국민보건의 향상과 §25의 증진에 이바지함을 목적으로 하는 법은?|§1n법
+3|96|생계곤란 등의 위기상황에 처하여 도움이 필요한 사람을 신속하게 지원함으로써 이들이 위기상황에서 벗어나 건강하고 인간다운 생활을 하게 함을 목적으로 하는 법은?|긴급복지지원법
+3|97|노인에게 §1o을 지급하여 안정적인 소득기반을 제공함으로써 노인의 생활안정을 지원하고 복지를 증진함을 목적으로 하는 법은?|§1o법
+3|98|장애로 인하여 추가로 드는 비용의 전부 또는 일부를 보전하여 주기 위하여 지급하는 급여는?|부가급여
+3|99|사회법의 원리 중 집합적 책임에 대하여 설명하시오.|집합적 책임(무과실책임)은 빈곤, 실업과 같이 사회구조가 원인으로 발생하는 어려움은 사회 전체가 공동으로 책임져야 한다. 자연재해, 장애, 산업재해 등 특정 대상에게 과실책임을 물을 수 없는 경우도 역시 사회가 집합적으로 책임져야 한다는 인식이 확산되었다.
+3|100|§1h에 대하여 설명하시오|§25수급권자가 부당하게 권리를 침해당할 §24 법적 절차를 통해 이의를 제기하여 그 권리를 회복하는 것을 §1h라고 한다. 즉, §25수급권자가 권리를 수급하지 못하여 §25수급자가 되지 못하였거나, 수급액이 적거나 잘못 수급하였을 때 등의 §24 각 개별 법률에 마련된 절차를 통해 행정처분에 대한 시정 또는 취소를 요구할 수 있다.
+4|1|§1c 절차에 대한 나열로 맞는 것은? §26 가-§1t 나-계획 다-§2s실시 라-재§1t 마-모니터링 바-§2n발견 사-평가|2) 바-가-나-다-마-라-사
+4|2|§1c§01 §06|1) §1t은 1회만으로 신속하게 이루어진다.
+4|3|다음에 제시된 과업은 §1c 과정 중 어는 §20에 해당되는 내용인가? §26 ①사례 관리의 마지막 §20, ②§2s에 대한 만족 여부와 평가, ③지속적으로 §2s를 제공할 것인지 종결할 것인지를 결정|4) 검토 및 평가
+4|4|§1c가 등장하게 된 원인이라고 볼 수 없는 것은?|3) 임상적 치료모델에 대한 욕구 증가
+4|5|『§0l법』에 의거하며, 일자리, 기술, 자금 부족 등의 이유로 일할 기회를 찾기 어려운 취약계층에게 일할 기회를 제공하고 안정된 경제활동을 할 수 있는 조건을 지원함으로서 스스로 자활할 수 있도록 돕는 기관은?|2) 지역자활센터
+4|6|노인이나 장애인 등 사회적 보호가 필요한 사람들이 하나의 일정한 시설에서 보호§2s와 함께 의식주를 제공받으면서 장기적으로 또는 단기적으로 거주하는 형태를 무엇이라고 하는가?|4) 시설보호
+4|7|§1d복지의 등장배경이라고 볼 수 없는 것은?|2) §25패러다임이 재가중심에서 시설중심으로 변화함
+4|8|로스만의 사회행동모델에 관한 설명으로 §07|3) 과업목표는각종 §1d§2n의 구체적 해결이다. 합리성을 강조한다.
+4|9|§0h§1d개발모델에서 사용할 수 있는 §1z은?|4) 보건교육활동
+4|10|사회행동모델에서 사용할 수 있는 행동이나 전술 §1z이 아닌 것은?|4) 보건교육활동
+4|11|§0k§0g§1d복지의 §23은? §26 만성질환으로 거동이 불편하여 의료기관을 이용하기 힘든 독거노인의 집에 방문간호사가 찾아가 전문적인 의료 §2s를 제공한다.|3) 재가보호
+4|12|§1d에 관한 설명으로 §07|2) §1d는 구성원의 이질성을 바탕으로 한 다양성에 의해 촉진된다.
+4|13|§0k지키지 못한 전문적 §2o의 §1x은 §0f §26 외도로 인해 이혼했다고 말하는 §0a에게 결혼 파탄의 책임이 있다고 말한다.|2) 비심판적 태도
+4|14|§2o의 기본§1x과 그 예로 §05|3) 수용 - 직장일로 힘들어 하는 §0a에게 알코올남용을 허용했다.
+4|15|§09의 §21이라고 볼 수 없는 것은?|3) 정치활동을 한다.
+4|16|§09의 특성이라고 볼 수 없는 것은?|4) 특정대상에 한정한다.
+4|17|보기에서 보편주의에 대한 내용이 아닌 것은?|4) 자격의 제한 강화
+4|18|§25조직의 공공부분에 해당하지 않은 것은?|3) 영리병원
+4|19|보건복지부 산하기관에 해당하는 것은?|1) 국민§1k공단
+4|20|§0w와 관련된 내용이 아닌 것은?|4) 기여금
+4|21|§09 현장에서 §19이 필요한 이유는 §0f|§25 현장실천시 §2q적 딜레마에 빠질때 §0b에게 길잡이가 되어준다.
+4|22|우리나라의 §0u§2r에 대해서 설명하시오.|§0u §2r인 §0v §0w 사회§2s 세 영역에 대한 내용이 들어있어야 한다.
+4|23|§0b가 선입견과 편견을 가질 §24 해치게 되는 §2o의 기본§1x은 §0f|§1b화의 §1x
+4|24|괄호에 알맞은 말을 쓰시오. §26우리나라 §0v은 연금보험, §1k, ( ), §1l, §0m 이다.|산재보험
+4|25|미국§0w의 틀을 마련한 법은 무엇인지 쓰시오.|§0u법
+4|26|§0k§0g§0b의 전문적 핵심§2p는 §0f §26§0b는 개인의 신분, 지위, 계층에 §2o없이 개인의 잠재력을 최대한 실현하기 위해 필요한 자원과 기회의 동등한 접근을 보장해야 한다.|사회정의
+4|27|괄호안에 알맞은 말을 쓰시오. 우리나라§0u§2r는§0v,( ), 사회§2s로 구성된다.|§0w
+4|28|로렌버그와 돌고프의 §2q§1x 스크린§01다. 어떤 §1x§01인가? §26인간의 생명에 대한 보호가 모든 다른 것에 우선하는 최고의 의무이다.|생명보호의 §1x
+4|29|최저생계비 결정의 주체는 누구인가?|보건복지부장관
+4|30|§0l법의 급여별 선정기준이 되는 소득은 §0f|중위소득
+4|31|노령, 폐질, 퇴직, 사망 등과 같이 사회적 위험에 처해 소득의 중단 또는 상실의 위험이 있는 §24에 당사자나 유족에게 국가 또는 법률에 의한 특수법인이 운영주체가 되어 경제적으로 안정된 생활을 보장할 수 있도록 연금형태의 급여를 제공하는 §0v은 §0f|§1j
+4|32|60세에 도달하거나 사망, 국외이주 등으로 §1j에 더 이상 가입할 수 없게 되었거나 연금수급요건을 채우지 못한 §24, 그동안 납부한 금액에 이자를 더해 일시금으로 지급하는 급여를 무엇이라고 하는가?|반환일시금
+4|33|인간을 X형 인간과 Y형 인간으로 설명하여 조직을 설명하는 §1v은 §0f|X-Y§1v
+4|34|§25기관의 목표에 따라 전반적 활동결과를 §1t하는 과정으로서 효과성과 효율성을 분석해보는 §25행정의 과정을 무엇이라고 하는가?|평가
+4|35|고객만족을 목표로 지속적인 §2s 품질향상을 위해 조직문화와 효과적 관리기법을 통합해야 한다는 §1v을 무엇이라고 하는가?|TQM 총체적 품질관리§1v
+4|36|에스핑-엔더슨의 §13 §1z중 §0w를 중심으로 복지가 이루어지는 §1z의 국가는?|자유주의§13
+4|37|에스핑-엔더슨의 §13 §1z중 §14 정도가 가장 높은 §1z은?|사회민주주의 §13
+4|38|사회구성원간의 따뜻한 인정과 협동정신을 강조하며, 사회공통의 위험이나 위협에 대응하기 위하여 국가적인 차원에서 공동의 협동과 책임을 갖는다는 §0c의 §2p는 §0f|사회적 연대의식
+4|39|§1t에서 얻어진 자료들을 근거로 하여 포괄적이고 구체적인 §2s 제공방법과 시기, 그리고 목표에 대한 §23을 설정하는 §20는 어는 §20에 해당하는가?|§2s계획
+4|40|마을앞의 도로를 확장공사 하기 위해 오래된 나무들을 베어내려과 하자 §1d주민들이 이를 반대하는 운동을 하기위해 신문사에 도로 확장을 반대하는 홍보자료를 배포하려고 한다. 로스만의 모델중 어느 모델에 기반한 활동인가?|사회행동모델
+4|41|임금체불 노동자를 위한 법률 제정 촉구활동을 했다.이와 같은 §09은 어떠한 §22에 해당하는가?|옹호자
+4|42|§0a의 스스로 선택하고 결정을 내릴 수 있는 자유로운 권리와 욕구에 기반한 실천§1x은 §0f|§1b의 §1x
+4|43|괄호안에 적당한 §23은 §0f ( )이란 개인, 집단, 가족, §1d가 사회§21(social function)을 향상시킬 수 있도록 역량을 강화하고 목표달성을 위한 사회조건을 개선해 나가도록 돕는 전문적 활동을 말한다.|§09
+4|44|우리나라§25§2r중 가장 먼저 도입된 §2r는 §0f|공무원연금법
+4|45|빈민 자유이동을 금지하고, 새 교구로 이주한 빈민이 특별한 사유가 없으면 강제 소환하는 것을 골자로하는 영국의 §11은 §0f|정주법
+4|46|다음 §2q기준은 '한국§0b §19' 중 어디에 속하는가? §0b는§0a의종교,인종,성,연령,국적,결혼상태등의이유로차별대우를하지않는다.|전문가로서의 §0b의 §2q적 책임
+4|47|§0a가 과거의 애인을 살해하려는 사실을 안 §0b는 다른 §2q적, 법적 의무를 수행하지 못하더라도 희생자를 보호하는 조치를 취해야 하는 것은 어떠한 §2q적 §1x에 기반한 행동인가?|생명보호의 §1x
+4|48|다음상황에서 발생한 §2q적 §1x은 어떤 §1x에 해당하는가? §26성매매를 한 성인과 청소년은 §2o 자체가 불평등한 가운데서 §2n가 발생한 것이기 때문에 성인과 청소년을 동등하게 취급하지 않는다.|평등과 불평등의 §1x
+4|49|국민§1k§2r는 §25의 기본§2p 중 어느 §2p에 해당하는 §2r인가?|사회적 연대성
+4|50|§0k설명하는 것은 §0f §26-§25전문직의 핵심§2p를 반영하는 광범위한 §2q적 §1x을 개괄하며, §09의 지침으로 사용되어야 할 일련의 구체적 §2q기준을 수립함 -전문직 의무에 갈등이나 §2q적 불확실성이 발생할 때 §0b가 적절한 고려 사항을 확인해 볼 수 있도록 제정함|§19
+4|51|정부가 조세를 통해 마련한 재원으로 일정 기준 이하의 사람에게 최저한도 이상의 삶을 유지할 수 있도록 금전적 급여나 비물질적 §2s를 제공하는 §2r를 무엇이라고 하는가?|§0w
+4|52|인간이 특정 상황에서 지니고 있는 목적의 달성에 필요한 어떤 조건이나 대상을 확보하지 못함으로써 야기된 결핍상태를 무엇이라고 하는가?|욕구
+4|53|§0c의 재원§1u§01 §05|1) 일반세는 조세의 지출용도를 명확히 하여 징수하는 세금이다.
+4|54|§0w에서 차상위계층의 기준은 §0f|2) 최저생계비 기준으로 101~120%의 계층
+4|55|§0w§01다. §28|1) 개인단위를 §1x으로 한다.
+4|56|§0w의 §1y§01 §05|3) 갹출금으로부터 대부분의 재원을 조달한다.
+4|57|우리나라 §0w§2r는 §0f|4) §0l법
+4|58|§0l§2r§01다. §28|3) 해산급여는 수급자의 장례절차와 관련된 급여이다.
+4|59|§0w의 원리에 해당하지 않는 것은?|4) 가족책임의 원리
+4|60|다음은 §1c 과정 중 어느 §20§01인가? §26§2n상황, 신체적, 정신적 건강 상태, 일생생활 동작 §21(ADL), 심리 사회적 §21, 경제 상황, 가족, 이웃, 친구에 관한 정보, 세대의 상황, 거주상황, 현재 이용하고 있는 §2s 및 지원, §2s의 자격요건과 관련한 경제 상황 및 거주 장소 등 파악|1) §1t
+4|61|§1c과정 모니터링의 §20에서 하는 일이 아닌 것은?|4) §2s를 받을 자격이 있는가?
+4|62|다음은 §1c의 과정에서 수행하는 내용을 설명하고 있다. 어는 §20를 §0g것인가? §26 -§2s가 §0a의 현재 욕구를 충족하기에 적절한 것인지를 점검하기 위해 §1c자가 §0a, §0a의 가족, 다른 §2s 제공자와 규칙적으로 만남을 유지하는 과정을 말함|3) 모니터링
+4|63|교육집단의 예로 §05|4) 알코올중독치료집단
+4|64|§0b §22의 예로 §27|1) 옹호자 : 미등록 이주노동자 자녀가 교육받을 수 있도록 §2o법 개정 제안
+4|65|§1d의 자원을 파악하고 있어 §0a를 이용 가능한 자원에 연결하거나 적절히 의뢰하는 활동은 §0b의 §22 중 어떤 §22에 해당하는가?|1) 상담가
+4|66|§25기관에 찾아온 사람이 그 기관의 §2s를 받을 자격이 있는지를 판단하고 결정하는 §20는?|1) 인테이크
+4|67|구성원들이 사회적 기술을 습득하고 사회적으로 수용되는 행동§1z을 학습함으로써 사회생활에서 효과적으로 §21할 수 있도록 원조하는 것을 목적으로 하는 집단을 무엇이라고 하는가?|2) 사회화집단
+4|68|§0h성장집단에 속하는 집단활동은?|1) 퇴직준비집단
+4|69|개인대상 실천의 목적으로 옳은 것을 모두 §29. A.개인의§2n해결능력과대처능력향상 B.개인과환경간불균형발생시§2n감소원조 C.개인과환경간의상호작용에초점을두고사회§2z개발 D.개인과환경간유익한§2o증진|4) A,B,C,D
+4|70|§0a의 §2n에 대해 보다 구체적이고 다차원적인 §2t를 통해 §2n와 욕구에 대해 규명하는 §20는?|2) §1t
+4|71|접수§20에서 §0b의 과제에 대한 내용으로 §27|4) 기관의 §2s와 신청자의 욕구가 맞지 않을 §24 이유를 설명하고 돌려보낸다.
+4|72|§0a의 장점, 약점, 바람직한 성격, 바람직하지 않은 성격, 긍정적 감정, 부정적 감정, 건설적 행동, 파괴적 행동을 있는 그대로 이해하고 다루어 나간다는 §2o의 §1x은 §0f|3) 수용
+4|73|§0i보기에서 적용된 전문적§2o의 §1x은 §0f §26재혼할 계획이 있는 노인 §0a의 부탁으로 자녀에게 알리지 않았다.|1) §1a의 §1x
+4|74|§09의 거시적 실천에 해당하는 것은?|1) §0a 집단의 옹호
+4|75|§0k설명하는 것은 §0f §26 국민에게 발생하는 사회적 위험을 보험의 방식으로 대처함으로써 국민의 건강과 소득을 보장하는 §2r|2) §0v
+4|76|우리나라의 §0v에 해당하지 않는 것은?|1) §0l§2r
+4|77|다음 보기의 §25§2r 중 도입된 시대가 다른 것은?|2) 영국의 베버리지 보고서
+4|78|개정구§11의 §1x에 해당하지 않는 것은?|4) 자유이동금지의 §1x
+4|79|§0k설명하는 것은 §0f §26영국의 빈민 구제를 위하여 다양한 민간 중심의 구빈 활동이 전개된 가운데, 자선 조직 간의 §2s 중복이나 낭비를 예방하기 위하여 1869년 설립된 단체|2) §0y
+4|80|§0h§0z의 특성에 해당하지 않는 것은?|3) 우애방문원들의 개별방문을 통해 자립과 근면의 §2p를 훈계하였다.
+4|81|§0h§1d복지관의 모델이 된 것은?|1) §0z운동
+4|82|베버리지 보고서§01다. §28|3) 기여의 차등화
+4|83|오늘날 최저생활보장의 기반이 된 영국의 법률은 §0f|2) 스핀햄랜드법
+4|84|§25와 인권의 §2o§01 §03|3) §09§2q를 지키고 보장하기 위한 것이 인권이다.
+4|85|우리나라 §0b §19의 내용에 해당하지 않는 것은?|4) §25§2q위원회의 구성과 운영
+4|86|§0a가 학교를 그만두고 자기가 하고 싶은 것을 하겠다고 한다. 이때 발생할 수 있는 §2p갈등은 무엇일까?|3) 결과의 모호성
+4|87|다음 사례에서 발생하는 §2p 갈등§1z은 §0f §26A는 정신장애인 생활시설에서 퇴소하기를 원한다. 그러나 A의 부모는 생계를 위해 막노동을 하고 있어 A가 집으로 돌아오는 것을 반대하고 있다. §0b는 어떤 판단을 내려야 할지 갈등하고 있다.|4) §0a의 다중성
+4|88|로웬버그와 돌고프가 제시한 §2q적 의사결정의 우선순위를 바르게 나열한 것은? A.생명보호의§1x B.§1b의§1x C.삶의질향상의§1x D.진실성과완전개방의§1x|1) A-B-C-D
+4|89|§2p와 §2q§01 §05|3) §2q는 §0b의 올바른 판단과 결정을 위한 믿음§1u이다.
+4|90|§25의 기본§2p에 해당하지 않는 것은?|4) 이기주의
+4|91|평등§01 적절하지 않는 것은?|3) 노인의 지하철 무임승차는 비례적 평등이다.
+4|92|다음 사례에 적합한 §25의 §2p는? §26사례:인권침해, 노동착취를 받으면서 일하는 지적장애인에게 전문가들이 도움을 제공하려고 방문하였으나 §0a가 거부하는 §24|4) 적극적자유
+4|93|§25 §2p의 출현§01다. §28|3) 3§20는 20세기 초반의 §0z운동에서 나타나는데, §0a의 도덕성을 강조하였다.
+4|94|NASW에서 규정한 §0b의 전문적 핵심§2p에 해당되지 않는 것은?|1) §2q
+4|95|보기의 §1s 내용 중 §19의 요소에 해당되지 않는 것은?|4) §0a의 §2n와 관련한 아젠다에는 관여하지 않는다.
+4|96|§19의 목적이라고 볼 수 없는 것을 §29.|4) 인간의 본질에 대하여 전문직이 갖고 있는 신념으로 이 신념은 전문가의 활동에 반영되며 전문직의 실천방향을 제시한다.
+4|97|§25의 §2p에 대한 의미로서 §28|3) 어떤 행동에 대한 옳고 그른 것의 판단기준이다.
+4|98|실천학문으로서 §25학이 가지고 있는 §2p§1u라고 볼 수 없는 것은?|1) 인간과 사회를 변화시킬 수 있는 기술
+4|99|§25영역§01 §03|1) §0w는 평균적인 삶을 유지할 수 있도록 금전적 급여나 비물질적 §2s를 제공하는 §2r이다.
+4|100|실천학문으로 §25학의 세가지 구성§1u에 해당하지 않는 것은?|4) 박애
+5|1|현대적 의미에서의 가족의 특징에 대해 설명하시오.|사회변화와 함께 역동적으로 적응할 수 있는 집단으로 사랑과 친밀의 범주로 §23화된 영역임. 심리적 사회적 측면을 강조하면서 경직된 전통적 가족 §23에서 초괄하지 못하였던 다양한 가족을 수용할 수 있게 되었고, 새롭게 등장한 다양한 가족을 위한 §2r와 §2s를 논할 수 있는 기반이 되었음
+5|2|성인지적 §1w에 대해서 설명하시오.|남성과 여성이 처한 특정 상황에 대한 의미가 다르다는 사실에 근거하며 따라서 남녀별로 서로 다른 실천적 접근이 이루어져야 한다는 것을 주장하는 §1v이다.
+5|3|§2f§2l에서 §2n행동을 유지하거나 혹은 강화하는 행동을 오히려 수행하도록 지시하는 기법은 §0f|역설적 §1s
+5|4|가족구성원이 보이는 §2n행동을 개인의 §2n가 아니라 가족 전체의 맥락에서 발생하는 §2n로 보고 가족§2o의 변화를 시도하는 §1s방법을 무엇이라 하는가?|§2l
+5|5|가족§2o 안에서 두 사람 사이의 스트레스나 긴장 §2o가 발생했을 때 제3자를 끌어들여 불안과 긴장을 완화시키고자 하는 상호작용 패턴을 무엇이라 하는가?|삼각§2o
+5|6|가족에 대한 §1s을 마무리 하는 활동을 무엇이라 하는가?|종결
+5|7|김사복 §0b는 가족§2n를 §1t하는데 있어서 아버지가 가부장적 태도를 가지고 다른 가족들의 행동을 통제하는 등의 영향력 행사가 가족갈등을 발생시킨다고 보았다. 가족§1u의 어떤 특성에 초점을 둔것인가?|권력구조
+5|8|아동을 양육하는 가구가 그렇지 않은 가구에 비해 가계 지출이 많기 때문에 아동양육에 따른 개별 가족의 부담을 경감시키고자 현금을 지급하는 §0u§2r를 무엇이라 하는가?|§1q
+5|9|우리나라 대표적인 노인돌봄§2z은 §0f|§0m§2r
+5|10|같은 자녀에 대해 부모가 순차적으로 모두 §1p을 사용하는 §24, 두 번째 사용한 사람의 §1p 첫 3개월 급여를 통상임금의 100%지급하는 §2r를 무엇이라 하는가?|아버지 §1p제
+5|11|결혼유무와 상관없이 입양이 가능하지만, 입양 절차나 관련 행사에 국가와 지자체의 §1s을 규정함으로써 입양에 대해 국가의 가족 만들기 사업의 일환으로 실시되고 있는 법은 §0f|입양특례법
+5|12|가정폭력 범죄를 범한 사람에 대하여 환경의 조정과 성행의 교정을 위한 보호처분을 함으로써 가정폭력 범죄로 파괴된 가정의 평화와 안정을 회복하여 가족구성원의 인권을 보호함을 목적으로 제정된 법은 §0f|가정폭력범죄의 처벌 등에 관한 특례법
+5|13|§13의 §0e§2z을 분석함에 있어서 생계부양자 규범이 §2z에 반영되는 정도와 여성이 담당하는 노동의 §2p에 대해 국가가 얼마나 §1s하는지 등을 기준으로 §0e§2z을 §1z화 한 사람은 누구인가?|세인즈버리
+5|14|가족이 처한 환경에 §1s하는 것으로 다양한 가족의욕구를 충족하도록 하는 과정에서 정당한 권리를 가지고 있음에도 §2s나 자원에 접근할 수 없는 §24에 수행하는 §0e§2s는 §0f|가족옹호
+5|15|개별 가족구성원 및 가족의 §2n 혹은 욕구를 해결하되, '한 단위로서의 가족'이라는 전체성에 관심을 가짐으로써 가족 모두가 건강하고 행복한 상태를 유지하도록 하는 §25의 한 분야를 무엇이라 하는가?|§0e
+5|16|별거, 이혼, 가출, 유기 등에 의해 가족구성원을 상실힘으로써 가족구조가 붕괴되는 것을 무엇이라 하는가?|가족해체
+5|17|성평등적 §1w에서 주목하고 있는 가족내 §2n는 §0f|여성에 대한 억압
+5|18|가족의 사회의 존속에 가장 §2c§21을 담당하는 기본§2r로 간주하고 가족구성원이 수행해야 하는 §22 및 §21을 §0g§1v은 §0f|구조§21주의 §1v
+5|19|가족이 내적으로는 가족구성원들의 생물학적, 심리학적, 사회적 요구에 따라, 외적으로는 사회적 기대 및 생태학적 환경에 의하여 결정된 일련의 §2d§20를 거쳐가는 가족 시간을 분석한 것을 무엇이라 하는가?|가족주기
+5|20|혼인 및 혈연 입양으로 이루어진 사회의 기본 단위를 무엇이라 하는가?|가족
+5|21|자기§2p§01 §03|4)유아의 사회적 상호작용의 일차적 원천이다.
+5|22|가족이 제시한 §2n의 해결에 초점을 맞추고 §2n에 대한 분석과 이해보다는 해결 자체에 초점을 맞추며 §1s하는 §2l §1v은 §0f|3)§2f§2l
+5|23|§2e§2l와 관련없는 것은 §0f|4)지시기법
+5|24|§0o §1z이 다른 하나는 §0f|4)일치형
+5|25|김사복 §0b는 부부갈등으로 §0d을 받고 있는 사랑씨에게 부부 싸움을 매일 일정한 시간에 정해두고 싸울 것을 과제로 부여하였다. 어떤 §1s기법을 활용한 것인가?|2)중심처방
+5|26|김사복 §0b는 사랑이네 가족이 자기 §2p와 자아존중감을 높여 자신의 인생에 대한 선택권을 갖도록 §1s하였다. 적용한 §2l §1v은 §0f|3)§2e§2l
+5|27|가족 내 두 사람 간의 갈등 해결 방법으로 제3자를 끌어들이는 것에서 벗어나게 하는 것을 무엇이라 하는가?|3)탈삼각화 기법
+5|28|김사복 §0b는 사랑이네 가족을 §1r하면서 "어머니가 무척 헌신적인 분이군요"라는 언급을 하면서 가족원이나 §1e 등을 그대로 유지하기 위해 노력하였다. 합류기법 중 적용한 기법은?|1)유지기법
+5|29|역§21적 가족구조를 재구조화하는 §2l 목표를 가진 §1v은 §0f|2)§2g§2l
+5|30|사랑이는 엄마와 서로 밀착되어 있고 서로 관여 정도가 매우 높고 필요하지 않은 §24에도 서로를 의지하는 경향이 강하다. 둘사이는 어떤 경계를 가지고 있는가?|3)모호한 경계
+5|31|김사복 §0b는 사랑이네 가족의 §2n가 원가족으로부터 독립되지 않은 사랑씨의 §2n로 비롯되었다고 결론 내렸다. 적용한 §2l§1v은 §0f|1)§2h§2l
+5|32|아동학대가 의심되는 가족이 §2s 신청을 하였다. 어떤 가족§1s§1z을 적용해야 하는가?|4)가족위기§1s
+5|33|김사복 §0b는 사랑이네 가족 §1s 종결을 앞두고 있다. 그 과정에서 새로운 가족§2n가 발생하여 다른 전문가의 도움이 필요하다고 판단하였다. 무엇을 해야 하는가?|2)의뢰
+5|34|종결§20의 과업은 §0f|4)제시된 §2n해결 여부 평가
+5|35|김사복 §0b는 한부모가족에게 지원받을 수 있는 주거지원 §2s를 §2t하여 관련 정보를 제공하였고, §2o부서에 주거§2s 지원을 위한 요청서를 접수하였다. 김사복§0b가 사용한 가족§1s §1z은 §0f|2)가족옹호
+5|36|김사복 §0b는 가족이 §2d하는 과정에서 경험할 수 있는 §2n를 중심으로 집단 프로그램을 계획하고 있다. 적용한 가족§1s §1z은 §0f|2)가족생활교육
+5|37|가족§1s 시 적용해야 할 §1x§01 §03|4)§0b는 가족의 개개인의 욕구에 초점을 두어야 한다.
+5|38|가족의 §1e 중 부부의 성장과 §2d에 필요한 정서적 환경을 제공하고 상호간의 욕구에 부응하며 상호만족을 제공하는 §21을 수행해야 하는 §1u는 §0f|1)부부§1e
+5|39|생태도§01 §03|4)가족의 구성과 구조, 세대를 거쳐 반복되는 §2o§1z을 파악할 수 있다.
+5|40|가계도§01 §03|2)가족의 역사와 그 과정에서의 주된 사건을 한눈에 볼 수 있게 해주는 실행도구이다.
+5|41|가족의 §0o§01 §03|3)§0o의 일치성이란 상대방에게 메시지를 전달할 때 생각이나 느낌을 분명하게 전달하는지의 여부를 의미한다.
+5|42|경계§01 §03|4)완전투과적 성격을 지닌다.
+5|43|김사복 §0b는 복지씨 가족 §1r을 위해 첫 상담을 진행하였다. 김사복 §0b는 가족과의 §2o형성을 위해 가족이 세계속으로 들어가기 위해 노력하였다. 이를 무엇이라 하는가?|2)합류
+5|44|부모급여 수당 중 만 0세에게 지원하는 금액은 얼마인가?|4)70만원
+5|45|부모 중 한 사람이 아동 양육기간 동안 소득활동을 중단하고 가정에서 직접 자녀를 양육하는 §24에 지급하는 수당을 무엇이라 하는가?|3)양육수당
+5|46|김사복씨는 8세 아동을 양육하면서 국가가 개별 가족의 부담을 경감시킬 목적으로 제공하고 있는 현금급여를 지급받고 있다. 어떤 §25§2r인가?|2)§1q
+5|47|김사복씨는 섬에서 생활하고 있어 장기요양급여 §2s를 받을 수가 없어서 가족으로부터 방문요양§2s를 받고 있다. 이는 장기요양보험§2r 중 어떤 급여를 받고 있는 것인가?|3)복지보장구
+5|48|§0m§2r의 대상이 아닌 사람은 누구인가?|4)65세 미만 만성질환을 앓고 있는 여복씨
+5|49|김사복씨는 장기요양 5등급 수급자로 경증 치매를 앓고 있다. 방문요양사는 식사준비 등 가사지원보다는 잔존§21유지 및 향상을 위한 다양한 사회활동 훈련§2s를 받고 있다. 노인장기요양급여 중 어떤 §2s를 제공받고 있는가?|1)인지활동형 방문요양
+5|50|§1p§2r§01 §03|2)최대 2년 동안 사용할 수 있다.
+5|51|§1p 및 출산준후휴가 §2r§01 §03|3)출산전후휴가는 임신 중인 여성 근로자에게 100일 부여해야 한다.
+5|52|아버지 §1p §2r§01 §03|1)통상임금 100% 최대 350만원까지 지급이 가능하다.
+5|53|§0e§2z 중 부모권 보장§2z과 관련된 내용이 아닌 것을 §29.|3)§1p은 만 8세 이하 또는 초등학교 3학년 이하의 자녀가 있는 §24 신청할 수 있다.
+5|54|우리나라 보육§2z§01 §03|2)우리나라 민간보육현장은 여전히 증가하고 있다.
+5|55|우리나라 노동현장에 대한 내용으로 §03|2)경력단절 여성은 꾸준히 증가추세이다.
+5|56|건강가정기본법에서 명시한 가족지원사업이 아닌 것은 §0f|4)장애가족에 대한 지원
+5|57|남녀고용평등법과 일 가정 양립지원에 관한 법률에 대한 설명이 아닌 것을 §29.|4)국가가 출산이나 양육과 같은 가족의 직접적 영역에 대한 지원을 강제조항으로 규정하고 있다.
+5|58|사회적 위험으로부터 모든 국민을 보호하고 국민의 삶의 질을 향상하는데 필요한 소득, §2s를 보장하는 법은 §0f|2)§0u법
+5|59|국민건강보호법§01 §03|2)복지§2s를 위해서 국가가 개인과 더불어 가족을 운용수단으로 활용하고 있음
+5|60|§0l법§01 §03|3)급여자격요건은 개별가구 내 개인을 기본단위로 한다.
+5|61|건강가정기본법§01 §03|4)탈가족화 §14에 대한 §2s가 잘 수립되어 있다.
+5|62|저출산 §2n해결을 위한 §0e§2z §1z에 속하지 않는 것을 §29.|4)가족친화적이지만 비§1s주의적 모델
+5|63|가족의 복지증진을 위하여 가족구성원 및 가족 전체의 차원에서 발생하는 욕구 및 §2n를 해결하고, 가족의 §21 및 §22을 지원하는 국가의 모든 §2z을 무엇이라 하는가?|4)§0e§2z
+5|64|A국가에서 셋째 이상의 자녀를 출산하였을 때 그 자녀에 대한 현금지원을 통해 저출산 §2n해결을 위한 §2z을 마련하였다. 고티어가 제시한 §0e§2z §1z 중 어디에 해당하는가?|1)가족친화적 모델
+5|65|A국가에서 여성들의 사회진출이 많아지면서 아동양육과 보호에 §2n가 발생하면서 이를 해결하기 위한 아동보육 §2s를 만들어 제공하였다. §0e§2z의 §1z은 §0f|4)가족을 대체하거나 지원하는 모델
+5|66|§13 §1z 중 §14 효과가 매우 크고 §25의 재분배적 §21도 가장 강한 §1z은 §0f|3)사회민주주의 §13
+5|67|‘가정은 개인의 기본적인 욕구를 충족시키고 사회통합을 위하여 §21할 수 있도록 유지 §2d되어야 함‘을 기본이념으로 가지고 있는 §0e§1w은 §0f|2)개인주의적 §1w
+5|68|§0e의 성인지적 §1w에 대한 내용이 아닌 것을 §29.|1)가족의 전체성에서 개인의 욕구가 §2p있게 다루어져야 한다는 점을 강조한다.
+5|69|§0e §1w§01 §03|3)개인주의를 반영한 개인중심 §0e§2s를 존재하지 않는다.
+5|70|가족§21에 대응한 §0e§2z의 범주가 다른 하나는 §0f|4)간병휴가
+5|71|부·모가 가족 내에서 아동양육을 포함한 가족과 관련된 책임을 수행할 수 있도록 하는 가복복지§2z을 무엇이라 하는가?|1)부모권보장
+5|72|김사복 §0b는 가족의 §21과 §22을 원활하게 수행할 수 있도록 관련 교육을 수행하였다. §0e§2s 접근방법 중 어떤 접근방법을 활용할 것인가?|2)가족생활교육
+5|73|§0e의 목적은 §0f|2)국민의 생활권의 기본 이념에 입각하여 가족의 행복을 유지시키고자 하는 것
+5|74|§0i§0e를 정의한 학자는 누구인가? §26 ’한 단위(unit)로서의 가족 전체'에 주목하면서 가족의 보호, 보장, 강화를 도모하는 활동|2)카머만과 칸
+5|75|§0e§01 §03|1)가족 구성원 개개인의 복지에 초점을 둔다.
+5|76|§0e의 필요성에 대한 이유가 아닌 것은?|4)가족의 돌봄의 §21 강조
+5|77|§0e를 전체로서의 가족은 물론 그 구성원의 사회적 §21 수행을 효과적으로 증진시킴으로써 가족구성원 모두에게 행복을 도모하도록 하기 위한 §25의 한 분아료 정의한 학자는 누구인가?|1)펠드만과 세르츠
+5|78|§0e§01 §03|1)§0e의 §23을 고정화하여 적용할 필요가 있다.
+5|79|가족§2n 원인이 다른 차원 하나는 §0f|4)경제적 불평등
+5|80|거시적 차원이 가족§2n가 아닌 것을 §29.|3)가족폭력
+5|81|가족해체 §1z이 아닌 것을 §29.|2)혼인유효
+5|82|사회환경 변화에 따른 가족변화§01 §03|2)생애노동기간이 단축되고 있다.
+5|83|한국가족§2n§01 §03|4)가족의 통제능력이 점점 강화되고 있다.
+5|84|김사복 §0b는 복지네 가족§2n를 파악함에 있어 가족구성원들이 가족에 대해 어떤 §2p관을 가지고 있는지 §2t하였다. 어떤 요소에 초점을 두고 가족 §2n를 파악하고 있는가?|1)가족관
+5|85|가족을 전체 가족으로 접근한다는 점에서 가족을 이해하는 가장 기본적인 §23 틀은 §0f|2)가족§1u§1v
+5|86|§0i가족을 설명하는 §1v의 §1w이 다른 하나는 §0f|4)가족 내 가부장제에 의한 억압의 §2n를 다룬다.
+5|87|가족진보론에서 중시하는 가족§2p는 §0f|2)자율성과 독립성
+5|88|가족 위기론에서 이상적 부부§2o는 어떻게 보는가?|1)성별분업에 기조한 남성중심의 동반자 §2o
+5|89|김사복 §0b는 가족을 §1s함에 있어 민주적이고 평등한 §2p를 중시하고, 가족구조는 변화하고 다양하게 변화해 간다고 간주한다. 어떤 §1w에서 §1s하고 있는 것인가?|1)가족진보론 §1w
+5|90|김사복 §0b는 다복이네 가족의 §2n가 가족이 수행해야 할 §21이 통합되지 않아 발생한 §2n로 간주하였다. 가족§2n를 어떤 §1w에서 분석한 것인가?|4)구조§21주의 §1w
+5|91|가족주기 중 가족형성기에 수행해야 할 과업이 아닌 것은?|3)자녀출산 및 양육에 적응
+5|92|가족§2p관에 대한 설명이다. §03|1)결혼을 해야 한다고 생각하는 비중이 증가하였다.
+5|93|현대가족§01 §03|1)가족의 경제적 §21 중 소비적 §21은 감소하고 생산적 §21이 강조되고 있다.
+5|94|우리나라 다양한 가족§01 §2b|1)무자녀 가족은 가족해체 위험 가능성이 크고 노후 돌봄에 대해 취약하다.
+5|95|우리나라 가족에 대한 설명 중 §03|3)부모님의 노후를 가족이 돌봐야 한다는 생각이 증가하고 있다.
+5|96|§0i가족을 설명하는 §1v의 §1w이 다른 하나는 §0f|4)가족내 가부장제에 의한 억압의 §2n를 다룬다..
+5|97|가족원들에게 사랑과 이해, 안전을 보장해주며 수용적이고 친밀한 §2o의 근원을 제공해야 한다고 보는 가족§21은 §0f|1)애정적 §21
+5|98|§0k가족§01이 다른 하나를 §29.|2)사회변화와 함께 역동적으로 적응할 수 있는 집단으로서 사랑과 친밀의 범주로 §23화된 영역이다.
+5|99|가족은 사회의 존속에 가장 §2c§21을 담당하는 기본적 §2r로 가족과 전체 사회와의 §2o와 가족과 가족구성원과의 §2o에 초점을 두고 가족을 §0g§1v은 §0f|2)구조§21주의 §1v
+5|100|§0k가족의 정의가 다른 하나를 §29.|4)그들 스스로 가족이라고 생각하고, 건강한 가족샐활에 필수적인 의무와 §21, 책임을 수행하는 두명 이상의 사람들
+6|1|§2g§0d에서 §2m가 탐색해야할 것으로 가장 §08|4) 연령차이
+6|2|§2e§0d의 과정§01 가장 §2a|3) §2m 자신도 롤모델이 되어 줄 필요가 있다
+6|3|§2e§0d의 빙산치료에서 가장 깊은 곳에 자리하고 있는 삶의 원동력이자 핵심은 §0f|4) 자기
+6|4|자신과 타인과의 심리적 경계가 모호하고 정서적 인지적 §21이 혼합된 상태로 분화의 반대§23은?|융합(fusion)
+6|5|가계도 작성§01 §05|4) 사망한 구성원의 §24 도형에 검은 색을 칠한다
+6|6|보웬의 §0d§01 가장 §08|1) 모자공생§2o를 주장한다
+6|7|예문에서 설명하는 밀란의 §1u적 모델의 주요 기법은?|1) 순환질문
+6|8|다음 예문에서 §0g§2f§0d 헤일리모델의 주요 기법은?|고된 체험 기법
+6|9|§2f§0d의 §2m §22로 §08|4) 1:1접근
+6|10|§0h§2f§0d 기법으로 가장 §08|4) 가계도
+6|11|§2f§0d의 위계질서§01 가장 §08|1) §21적 가족일 수록 위계질서가 없는 편이다
+6|12|§0h가족 내 부적 피드백을 나타내는 예로 볼 수 있는 것은?|2) 갈등이 생기면 입닫기
+6|13|§2f§0d에서 보는 §0o §23§01 가장 §05|3) 느낌표는 §0o에서 중요하다
+6|14|§2f§0d의 목표§01 §2a|4) 내담자가 기대하는 구체적인 변화목표를 설정한다
+6|15|MRI 상호작용 모델§01 가장 §08|4) 증상보다 §2n의 원인을 이해하는 것이 중요하다
+6|16|§2f§0d의 밀란모델에서 강조하는 예문 속 괄호한의 적절한 §23은?|가족게임
+6|17|§2f§0d의 대표적 모델 세가지를 쓰시오.|MRI 상호작용 모델, §2f 구조주의 모델, 밀란 모델
+6|18|가족 내에 규칙을 총괄하는 규칙, 규칙의 유지와 변화에 관한 규칙을 무엇이라고 하는가?|상위규칙
+6|19|§2f§0d에서 §1u 자체가 궁극적으로 바뀌는 큰변화를 몇 차수준의 변화라고 하는가?|2차수준의 변화
+6|20|다음 예시에서 §0g§0d의 증상활용기법은 §0f|2) 증상처방
+6|21|다음 사례에서 사용하고 있는 §2g§0d 기법은?|2) 긴장고조기법
+6|22|§2g§0d에서 §2m가 가족 안으로 들어가기 위해 사용하는 기법이라고 보기 힘든 것은?|4) 계약
+6|23|§2g§0d에서 §2m가 가족을 이해하고 적극적으로 §1s하기 위해 가족 안으로 투입하는 것을 뜻하는 상담과정 §23은?|2) 합류
+6|24|정서적 분화가 되지 않은 상태의 불안과 두려움으로 제3자의 가족원을 밀어내기 위해 두 사람이 밀착된 §2o를 형성하는 것을 뜻하는 §23은?|3) 안정 연합
+6|25|§2g§0d의 주요 §23인 제휴의 하위 §23 두가지를 모두 제시하시오.|동맹, 연합
+6|26|다음 예문이 의미하는 가족 §1e는?|2) 부모§1e
+6|27|§0h대표적인 §2g§0d §1v가는?|1) 미누친
+6|28|다음 예문에서 설명하는 가족 경계선의 §1z은?|2) 경직된 경계선
+6|29|가족의 상호작용 구조 중 집의 물리적 구조인 '층'에 대응하는 것은?|3) 위계구조
+6|30|§2g§0d에서 가족 재구조화를 위한 지침으로 §05|2) 부모 자녀 간 연합이 이루어지도록 한다
+6|31|가족조각§01 가장 §08|1) 힘의 상태는 수평적 거리로 표현한다
+6|32|§2e§0d에서 §2m의 §22 3C에 포함되지 않는 것은?|4) 정확성
+6|33|가족조각 기법이 효과적인 §24와 §08|4) 보다 구체적인 말로 이해하고 싶을 때
+6|34|사티어의 §2e§0d에서 내담자 IP를 무엇이라고 부르는가?|스타(star)
+6|35|§0h회유형 §0o §1z을 적절하게 가족조각으로 나타낸 것은?|2) 마룻바닥에 무릎을 꿇고 있다
+6|36|사티어의 §2e§0d§1v 중 인간심리내적 경험을 비유한 빙산에서 1차 수준에 해당하는 것은?|4) 행동
+6|37|§2e§0d 과정의 7§20 중 다음 예문에서 설명하는 §20는?|4) 변형
+6|38|역§21적 가족의 §0o §1y으로 §04|3) 사람이나 상호§2o에 대한 의미를 중시한다
+6|39|§2e§0d에서 §0h가족 지침이 아닌 가족 규칙에 해당하는 예시는?|1) 나는 어른에게 복종해야 한다
+6|40|§2e§0d의 §0o §1z 중 자신, 타인, 상황을 모두 무시하는 §1z은?|3) 산만형
+6|41|§2e§0d의 §0o §1z 중 다음 예문이 설명하는 §1z은?|비난형
+6|42|사티어의 §2e§0d의 목표로 §04|3) 가족의 §2n 진단
+6|43|§2h§0d의 주요 상담 기법으로 §04|3) §2w 질문
+6|44|§0h§2h§0d의 과정질문에 대할 설명으로 가장 §08|2) 내담자의 정서에 초점을 두는 기법이다
+6|45|§2h§0d의 가계도§01 가장 §08|1) 가계도는 한번 작성되면 수정하기 어렵다
+6|46|§2h§0d에서 사회가 만성적 스트레스 상황에 처하면 나타나는 현상이라고 §04|3) 개인 분화 증가
+6|47|다음 예문에서 §0g§2h§0d의 §23은?|정서적 단절
+6|48|§2h§0d의 주요 §23으로 §04|4) 탈구성 과정
+6|49|§2h§0d에서 핵가족 융합의 결과 3가지에 해당하지 않는 것은?|4) 개인화
+6|50|보웬의 §2h§0d에서 개인의 노력과는 무관한 원가족과의 정서적 분리수준을 말하는 자아분화의 §1z은?|기본분화
+6|51|정신내적 §23과 대인§2o적 §23에서 자아분화를 설명하시오.|자아분화는 정신내적 §23에서 사고와 감정을 분리할 수 있는 능력을 말하고, 대인§2o적 §23으로 자신과 타인 사이의 분화를 의미한다.
+6|52|보웬의 §2h§0d에서는 가족을 이해하기 위해 몇 세대 이상의 §2o를 분석해야 한다고 보았는가?|3세대 이상
+6|53|보웬의 §2h§0d §1v의 초점은 §0f(두 글자)|정서
+6|54|§0h보웬의 §0d의 목표로 가장 §08|3) §2e성장
+6|55|보웬의 §0d에서 자아분화 수준이 낮은 사람의 특성은?|1) 자신을 희생하면서 강한 친밀§2o를 위해 애쓴다
+6|56|에릭번의 자아상태를 알아보는 검사도구로 §2a|1) 이고그램 검사
+6|57|초기 양육자와의 경험을 통해 현재의 인간§2o가 형성된다는 §1v은?|2) §0q§1v
+6|58|에릭번의 자아상태 모델의 하위 §1z으로 §04 자아상태는?|2) 비판적 어른
+6|59|§0q 가족 §2m의 자세로 §04|3) 말을 하고 싶어하지 않을때는 말을 할때까지 기다린다
+6|60|§0q§0d의 기법으로 가장 §08|4) 가족조각
+6|61|§0h§0q§0d에서 설명하는 자기 §23으로 §08|4) 무의식적 자기
+6|62|다음 예문이 의미하는 §0q§0d의 §23은?|4) 투사적 동일시
+6|63|다음이 §0g§0q§0d의 §23은?|2) 대상전이
+6|64|§0i목표를 지닌 §0d §1v은 §0f|3) §0q§0d
+6|65|예문에서 §0g§0q§0d의 학자는?|3) 건트립
+6|66|§0q§0d의 대표학자인 위니컷이 강조한 §23으로 가장 §08|4) 안전한 기지
+6|67|§0q§0d의 §1v적 뿌리라고 볼 수 있는 것은?|4) §2j §1v
+6|68|예문의 상황을 가족§1u§1v에서 무엇이라고 부르는가?|2) 거짓상호성
+6|69|예문에서 §0g가족 §1u 역§21 §23은?|고무울타리
+6|70|에문에서 §0g가족§1u의 역§21 §23은?|이중구속
+6|71|§0h가족 역§21 §23이라고 §04|1) 폐쇄성
+6|72|§0h가장 건강한 가족§1u의 경계선은?|1) 명확한 경계선
+6|73|다음 예문에서 설명하는 §1u 경계선의 §1z은?|1) 모호한 경계선
+6|74|다음 예문에서 괄호안에 들어갈 §1u§1v의 §23은?|가족§22
+6|75|§0o을 방해하는 인지적 왜곡으로 §08|4) 이타주의
+6|76|§0h정적 피드백§01 가장 §08|4) §1u의 긍정적인 변화
+6|77|§0h§1u§1v의 주요 §23으로 §04|2) 선형적 인과§2o
+6|78|다음 예문이 의미하고 있는 §1u§1v의 주요 §23은?|전체성
+6|79|가족§1u§01 §05|2) 사회는 가족§1u의 §1e이다.
+6|80|한 아이를 중심으로 한 브론펜브레너의 생태학적 §1u모델에서 다음 예시에서 §0g§1u는 §0f|3) 외§1u
+6|81|2차 사이버네틱스 §1v에서 추가된 §23으로 §04|2) 규칙
+6|82|치료자를 가족 외부의 객관적 관찰자로 보는 사이버네틱스 §1v은?|1) 1차 사이버네틱스
+6|83|§0h다른 §1v과 성격이 다른 §1v은?|4) 구성주의
+6|84|일반§1u§1v을 제시하며 §1u론적 사고를 §2c과학적 운동으로 만든 생물학자는 누구인가?|버탈란피(Butalanffy)
+6|85|교육, 상담, 치료를 비교할 때 상담의 접근방법이 가지고 있는 §1y은?|2) 성장촉진적 접근
+6|86|개인상담과 §0d을 상담목표를 중심으로 비교해 보시오.|개인상담의 상담목표는 성격의 재구조화, 행동수정, 증상제거, 인지변화에 있는반면, §0d의 상담목표는 가족§21의 향상에 있다.
+6|87|우리 사회에서 §0d 및 §2l에 대한 다학제적 접근 분야로 가장 §08|4) 경제학
+6|88|사회구성주의 §0d§01 가장 §08|2) 가족구성원의 현실은 객관적이다
+6|89|후기 §2l 모델로 §04|4) §0q§0d
+6|90|198년대 §0d의 전환기에 여러 모델에서 발견되는 공통점으로 §04 점은?|4) 여러모델의 절충모델을 강조한 점
+6|91|1970년대 베이트슨의 '마음의 생태학'과 관련성이 가장 낮은 것은?|1) '§2o에서 대상으로의 이동'이 중심 메시지
+6|92|1950년대 §0d의 §2d 내용으로 다음 예문에서 §0g§23을 확립한 학자는?|1) 위터커
+6|93|예문은 §0d의 §2d사 중 어느 시기에 해당하는가?|2) §0d의 형성기
+6|94|§0d 목표를 설정할 때 고려할 점으로 §05|4) 치료자가 보기에 달성하고 싶은 상태를 말한다
+6|95|§0d 전문가가 파악해야 할 가족의 특성으로 가장 §08|4) 가족 여가
+6|96|§0h§0d의 특성으로 가장 §08|2) 내담자를 수동적 반응적 존재로 본다
+6|97|체게§1v에 입각한 §0d의 전제로 가장 §08|4) 가족은 항상성을 유지하기 위해 늘 변화하고자 한다
+6|98|§0d의 논리적 기반§01 가장 §2a|1) 가족§1u의 불균형으로 인해 구성원의 역§21적 행동이 나타난다
+6|99|§0d 시 지켜야 할 기본원리로 가장 §08|1) §2n를 가진 구성원 개인에게 초점을 맞춘다
+6|100|§0d이 필요한 상황으로 가장 §05|4) 가족원 모두에게 §22과 §21이 나누어져 있는 §24
+7|1|엘리스의 비합리적 정서행동 치료§1v(ABCDE§1v)을 설명하시오.|엘리스의 비합리적 정서행동 치료§1v은 A-개인의감정을유발하는선행사건 B-사건에대해갖는신념 C-개인의믿음으로초래되는행동 D-비합리적신념의논박 E-비합리적신념을논박을통해합리적신념으로재구조화한후행동의변화로설명하였다.
+7|2|§0n의 심리성적 §2d§20를 구분하여 설명하시오.(§20명, 시기, 내용, §1y 제시할 것)|§0n는 리비도가 신체에 집중되는 것에 따라 구강기(출생~18개월), 항문기(18~3세), 남근기(3~5세) 잠재기(6~사춘기), 생식기로 구분하였다. 특히 구강기~남근기까지의시기를 중심적으로 설명하였다.
+7|3|§0i내용이 §0g§23이 §0f §26취약한 §0a 집단은 자신들에게 필요한 자원을 스스로 이용하지 못하고 스트레스 상황에 효과적으로 대처하지 못하였기 때문에 어려움을 경험한다. 때문에 자신이 처한 상황을 스스로 개선하기 위한 행동을 취할 수 있도록 개인적, 정치적 측면에서 힘을 키울수 있도록 해야한다. 힘과 효능감, 능력과 같은 정신의 상태를 계발하고 권력을 재분배하기 위해서 §2g상황을 수정하려는 시도이다. 이것은 §0a의 자기효능감을 증진시키고 자신의 삶에 영향을 미치는 상황에 참여시키고 이에 영향을 미치는 §0a의 힘을 증진시키는 활동이다.|§0t/§0s
+7|4|§0n의 §2j§1v에서 원초아와 초자아 사이에 발생하는 긴장을 감소시키기 위해 사용하는 §1f 중 §0j§0g§1f는 §0f §26자신의§2n행동에대해그럴듯한핑계,즉합당하고도덕§2q를벗어나지않는이유를대는것이다.이솝우화의여우가포도를따지못하자“저포도는어차피셔서못먹었을거야.”라고이야기한것이대표적인예시이다.|합리화
+7|5|§0p모델에 의한 §09활동의 핵심적인 §1s기술이다. 이것은 §0a가 자신의 §21에 부정적인 영향을 미치는 역§21적인 사고와 신념을 인식하고 이를 현실에 맞는 신념으로 대치하여 §21을 향상시키는 기술이다. 이것은 §0f|인지 재구조화
+7|6|§0x의 §2o형성 7가지 원리 중 §0j§0g것은 §0f §26모든§0a는사생활에대한권리와§2s제공과정에서공유된내용에대해전문가와기관으로부터정보가공개되지않도록보호를받아야한다.|비밀보호(§1a)
+7|7|§2j§1v에 의한 §09활동에서 중심적인 §1s방법은 경청의 중요성을 강조한다. 이 §1s법은 §0a가 자신이 느끼고 생각하는 것을 자유롭게 말하게 하는 §1s기술이다. §0a가 침상에 편안히 눕고 의식에 떠오르는 것을 무엇이든 자유롭게 말하게 하고 §0a가 말하는 것의 내용, 맥락, 어조, 흐름의 단절을 통하여 §0a의 무의식의 내용과 소재를 분석하는 기법이다. 이 기법은 §0f|자유연상
+7|8|§0n는 심리성적 §2d§20를 구분하여 설명하면서 만 3~5세 아동에게 리비도가 성기에 집중되는 현상에 집중하여 설명하였다. 이 §20에서 특히 남아가 이성부모인 어머니를 성적으로 사랑하게 되면서 경험하는 딜레마를 설명하였다. 또한 아이는 동성부모인 아버지에게 질투를 느끼며 거세불안을 경험한다고 하였고 이를 성공적으로 해결하며 동성부모에 대한 동일시가 이루어진다고 하였다. §0n가 이 시기에 중심적으로 §0g남자아이가 경험하는 심리적 충동을 무엇이라고 하는가?|오이디푸스 콤플렉스/외디푸스 컴플렉스
+7|9|§0n는 §2j§1v에서 정신을 §2g으로 세가지로 나누었다. §0n는 본능인 원초아를 강조하여 인간행동을 설명하였으나, §0n의 영향을 받은 에릭슨은 §0n가 설명하는 이것의 §22을 중요하게 설명하였다. 이것은 성격을 실행하고 경영하는 §21을 한다. §0n에 의하면 이것은 현실적 §1x에 의해 본능을 지연하고 현실적 여건을 고려하는 §21을 하며 합리적으로 욕구를 충족시킬 수 있는 방법을 찾는 §22을 한다. 이것은 §0f|자아/에고/ego
+7|10|개인과의 §09에서 활용하는 §1s기술로서 §0j§0g§1s기술은 §0f §26§0a의행동이본인에게도움이되지않으면서타인에게위협적일때이를재인식시키기위해사용하는기술이다.일시적으로이기술의사용은불안과긴장을불러일으키기때문에§0b는이기술의활용에특별히주의해야한다.|직면하기
+7|11|개인과의 실천에서 활용하는 §1s기술로서 특정 §2n에 대해 §0a가 부여하는 의미를 수정해줌으로서 §2n 상황이나 행동에 대해서 긍정적이면서 다른 각도로 조명해 볼 수 있는 기회를 제공하는 기술은 §0f|재명명기술
+7|12|개인과의 실천에서 §1s기술로서 다음 보기의 예에서 §0g§1s기술은 §0f §26예)§0l의수급자격이나임대주택의조건을알려준다.|정보제공기술
+7|13|§1t도구 중 §1u적이고 생태학적인 §1w에서 가족을 보는데 도움을 주는 §1t도구로서 사족과 환경§1u에 대한 §2o를 전체적으로 조망함으로서 §1s에 필요한 정보를 한번에 파악할 수 있도록 돕는 §1t도구는 §0f|생태도
+7|14|§1t도구 중 가족에 대한 다양한 정보를 도식화하여 가족§2n에 기여하는 중요요인과 가족패턴을 알 수 있게 도와주는 §1t도구는 §0f|가계도
+7|15|§1r에 침묵이 존재할 수 있다. 침묵이 발생하면 §0b와 §0a는 모두 긴장한다. 침묵은 나름대로의 의미를 갖기 때문에 이를 파악하는 것이 중요하다. 이때 §0a가 자기 생각을 정리하여 표현하기 위하여 침묵을 하거나, 말하는 도중 감정이 격해져서 이를 다스리기 위해 잠시 침묵하는 §24에는 §0b가 침묵을 깨트리는 것은 좋지 않다. 이때의 침묵은 나름대로 §2c의미와 정보가 담겨져 있는 비언어적인 기간이라고 할 수 있기 때문이다. 위에서 §0g§23은 §0f|생산적 침묵
+7|16|§0b와 §0a와의 §2o는 상호간의 신뢰와 존경을 바탕으로 이루어질 때 성공적인 §09 활동이 가능하다. §0b와 §0a 사이의 “조화로운 상태, 호환성, 공감대”를 의미하는 이것이 형성되면 §0a는 자신의 §2n나 어려움, 장단점을 구체적으로 표현할 수 있게 된다. 이것은 §0f|라포/ Rapport
+7|17|§0a와의 §1r에서 질문을 던지는 기술은 매우 중요하다. 다음과 같은 특성을 갖는 질문을 무엇이라 하는가? §26시간제한적인상황에서정확한사실이나정보를확인하고자할때활용할수있는질문법이다.이질문은“예,아니오”로대답하거나질문의답이정해져있는질문을의미한다.|폐쇄형질문
+7|18|§09 §1r준비과정에서 §0b는 §1r을 어떻게 진행할지에 대하여 정하는 활동을 해야 한다. §1r의 진행방식은 크게 두 가지로 구분되는데 보기의 내용에 해당하는 진행법은 §0f §26정보를수집하는방식을사전에체계적으로정해두고이에입각하여면접을진행하는방식이다.단점으로는§0a의이야기에적절하고깊은반응을보이지못한채진행된다는것이다.|§2g 접근법/§1u적 접근법
+7|19|§2p는 객관적으로 증명할 수 없고 주관적으로 선호하는 것으로서 인간행동의 지침이 된다. 반면 이것은 §2p에서 비롯되나 옳고 그름에 대한 도덕적 지침이 되는 것이다. 이것은 §2p가 공동체 사회에서 합의되어서 옳다고 여겨지는 것과 그르다고 여겨지는 것이 사회화 된 것이라고 할 수 있다. §09에서는 §2p 뿐 만이 아니라 이것과 관련되어 있는 다양한 딜레마 상황을 마주할 수 있다. 이것은 §0f|§2q
+7|20|§0b는 §0a와의 전문적 원조§2o 형성에 앞서 자기 자신에 대하여 충분히 이해할 수 있는 시간을 갖아야 한다. 여러 방법을 통해 자기자신을 이해할 수 있는데 특히 “자신을 귀중하고 쓸모 있는 사람, 괜찮은 사람, 또는 능력 있는 사람으로 여기는 정도”를 점검하는 것이 중요하다고 할 수 있다. §0b가 자기 이해를 위해 반드시 점검 해보아야 하는 이것은 §0f §26이것은나스스로를어떻게생각하는가를의미한다.이특성이높은사람은역경이나극심한회의적상황에서쉽게포기하지않고잘참아내는반면그렇지않은사람은쉽게포기한다.|자아존중감
+7|21|§0t§1v에 의한 사회복지§1s과정에 대한 설명의 짝이 §06|1) 대화§20 : 강점 및 자원확인
+7|22|§09활동에서 최근 강조되고 있는 §2c변화로 §04|4) §0a를 환자나 대상으로
+7|23|§0t§1v의 기본전제로 §04|2) 전문가에 의한 §2n탐색과 목표설정
+7|24|§2k모델은 다양한 과제§1z을 갖는다. 다음 보기가 설명하는 과제는 어떤 §1z인가? §26“새로운친구사귀기”|3) 개방적 과제
+7|25|§0j§0g§23의 선정기준으로 §04|2) 근본적 요인을 제거할 수 있는 §2n일 것
+7|26|§2k모델에 의한 §09 활동의 특성으로 §04|4) 반영적인 접근법
+7|27|§2k모델에 의한 §09 활동의 §1y으로 §2a|1) 시간제한적 단기§1s
+7|28|§0j§0g§0p§1v에 의한 §09기술은 §0f §26§0a가습득한행동기술을현실세계에서직접실행하기에앞서§0b앞에서습득한기술은반복적으로연습해보는것이다.|2) 시연
+7|29|인지§23에 대한 설명이 아닌 것을 §29.|4) 특정상황에 대한 감정적인 반응
+7|30|§0p모델의 §1y으로 §04|2) 비구조화되고 간접적인 접근
+7|31|§0p모델의 §1y 중 §0j§0g내용은 §0f §26각개인이갖는삶의사건과정서반응의독특한의미,현실을조직하는데작용하는정보전달과정,신념,신념구조와같은경험은차별적이고개별적이다.|3) 주관적 경험의 독특성
+7|32|§09활동에 활용되는 §0p모델의 인간관과 기본가정으로 §04|1) 인지적 성장과 변화는 어린시절에 집중적으로 §2d하며 특정시기에 §2d이 완료된다.
+7|33|§09을 위하여 §0p§1v을 적용할 수 있는 §24를 §29.|1) 비합리적 신념의 연결고리를 끊고 수정하는 §24
+7|34|§2i적 §1s을 위한 §0b와 §0a의 §0o §1z으로 그 설명이 §03|3) §1z역동성 성찰 : 자신의 §1w의 이해 촉구
+7|35|§2i§1v에 의한 §09의 주요기술과 관련된 설명이다. 이 설명 중 §05|3) 무의식적 충동에 초점을 두기 때문에 §1f를 중심적으로 분석한다.
+7|36|§0x(Biestik)의 §2o형성 기법 중 보기의 내용에 해당하는 것은 §0f §26§0a가가진부정적인감정과정서상태를자유롭게표현할수있도록격려하는것이다.|4) 의도적 감정표현
+7|37|§0x(Biestik)의 §2o형성 기법 중 보기의 내용에 해당하는 것은 §0f §26모든개인은각개인의고유성을지닌존재이다.§0a가동일한§2n를지니고있더라도이들은동일한욕구를갖는존재가아니다.|1) §1b화
+7|38|§2i§1v에서 강조하는 §09 원리로 인간 스스로의 삶과 관련된 요소를 선택할 권리이다. §0b는 §0a를 책임지거나 그의 선택을 직접적으로 제안하는 것이 아니라 다양한 정보와 대안을 제공함으로서 §0a의 선택을 돕는 활동을 해야 한다.|2) §1b
+7|39|§2i§1v으로부터 출현한 §09 §23이 아닌 것은 §0f|4) 병리적 존재
+7|40|§2i§1v에 따른 §09의 기본가정으로 §04|2) 정신역동§1v의 영향을 받아 인간의 내적요인을 우선적으로 강조한다.
+7|41|§09 장면에서 §0a가 과거의 §2c인물에게서 느꼈던 감정을 현재의 §0b에게 전치하는 것을 분석하는 것은 매우 중요하다. 이를 위하여 사용하여야 하는 기술은 §0f|3) 전이의 분석
+7|42|§2j§1v에 기초한 §09을 위해서 §0a의 자유로운 연상을 방해할 수 있는 이것을 다루어 §1s을 효과적으로 유지할 수 있어야 한다. 이것은 억압되었던 무의식이 의식화되는 것을 주저하여 자유로운 §0o의 방해요소가 된다. 이를 위하여 사용하여야|1) 저항의 분석
+7|43|§0i예시가 §0g§1f는 §0f §26대소변을잘가리던아이가동생이태어난후밤에오줌을싸는§24|3) 퇴행
+7|44|§2j§1v에 기초한 §1s과정 중 그 설명 시기가 다른 하나를 §29.|1) §0a에게 편안함을 제공하고 저항을 줄이고 방어적이지 않게 하는 것이 §2c시기
+7|45|§2j§1v에 기초한 §09기법의 목표로 §2a|2) 무의식의 의식화와 자기통찰
+7|46|§0i예시가 §0g§1f는 §0f §26미운아이떡하나더주기|4) 반동형성
+7|47|§0n의 심리성적§2d§20에 대한 기본 가정으로 §2a|1) 성적에너지인 리비도를 집중하였다.
+7|48|§0n의 심리성적§2d§20의 구강기와 관련된 것을 §29.|1) 0~18개월
+7|49|§0n의 §1v§01 §2a|4) 무의식은 §0n가 가장 중요하게 생각하는 부분으로 의식화되기 힘들거나 불가능한 영역이다.
+7|50|§0n의 §1v에 대한 기본가정으로 §04|2) 인간§2n의 변화가능성, 인간의 유능성에 집중하였다.
+7|51|§09에서 활용하는 §1v으로서 §0n가 무의식에 기초하여 인간의 행동과 §2n의 원인을 이해하고자 시도한 §1v은 §0f|1) §2j§1v
+7|52|§0i예시가 §0g§1s§20에서 활용할 수 있는 기술은 §0f §26알코올§2n를경험하는§0a에게친구들과의술자리를거부하는대안을마련하고시연으로연습하는활동을한다.|2) 모델링
+7|53|자기주장기술§01 §02|3) §0a가 수동적인 §24 자기주장기술을 무조건 빈번히 활용하는 것이 중요하다.
+7|54|자기주장기술이 필요한 §24로 §04 §24는 어떤 것인가?|3) 행동의 시범을 보이기
+7|55|§0j§0g§09 §1s기술은 §0f §26갈등§2o있는당사자간의합의와차이점을조정하거나이해를도모하는기술로서이기술사용시§0b는중립적입장을지키지않는다.|1) 협상기술
+7|56|도전 및 직면하기 기술을 사용할 때 유의점을 §29.|4) 무시와 멸시를 당한 경험이 있는 §0a에 대한 사용은 주의한다.
+7|57|개인대상 실천과정 중 중간§20 혹은 §1s과정에서 활용할 수 있는 기술로서 보기 내용이 설명하는 기술을 사용하는 시기로 §04 §26§0a가자신의§2n해결에있어상충되거나왜곡된것혹은불일치하는것을다룰때사용하는기술이다.|3) 긍정적이거나 부정적인 자기감정을 표현하지 못할 때
+7|58|§0b가 §1s§20에서 활용하는 지지기술은 여러 종류가 있다. 그 중 성격이 다른 지지기술은 §0f|4) §0a가 어떤 행동을 취하거나 벗어난 이후에 이에 대해 긍정적으로 평가를 해줄 때
+7|59|§0b가 §1s§20에서 사용하는 지지기술의 종류로 §04|4) 해석하기
+7|60|§0b가 실천 활동 중간§20에서 사용하는 §1s기술 중 §0j설명하는 내용의 예로 §04 §26§0a에게특정상황이나사건에대해분명하게이해할수있도록돕고이를해석하는것을포함하는기술이다.이기술은§0b가다양한감정과사건의원인과§2n의본질등을연결하여§0a가잘이해할수있도록새로운시각을제시해줄필요가있다.|2) §22연습을 시키는 방법
+7|61|§0i내용 중 그 성격이 다른 §0b의 말을 §29.|1) “내가 당신이라면...이렇게 할 수도 있다”
+7|62|§0b가 §1s 중 조언하기 기술을 활용할 §24 §0a입장에서 발생 할 수 있는 §2n로 §04 §0f|4) 정보처리 과정에서의 개인차가 존재할 수 있음
+7|63|§0j§0g중간§20에서 활용하는 §1s기술은 §0f §26이기술은많은한계가있으며§25가잘못활용하는§24가많은기술이다.이기술은§0a가해야할것을추천하거나제안하는§0b의진술인데여러한계들이있기때문에신중하게활용할수있어야한다.|2) 조언기술
+7|64|§09의 중간§20의 §1s기술 중 그 성격이 ‘§0s’에 관련되어 있는 것은 §0f|3) 사회적 정의 및 권익회복을 위해 소외된 자들에게 기회를 갖도록 하는 기술
+7|65|§0j§0g§1t의 내용은 §0f §26§0a의건강상태,§0a의§21,§0a의동기수준,§0a의해결노력|1) 개인§1t
+7|66|§09을 위한 §1t활동§01 §05 설명을 §29.|4) §1t은 §0a의 상황이나 §2n를 단정하여 §2n상황을 §2t 해결할 수 있는 방법을 결정하는 것이다.
+7|67|가계도§01 §05|1) 가족과 §0a의 생활공간과 환경에 초점을 둔다.
+7|68|§1t활동의 §1y으로 §04|3) §1t은 수평적 탐색이 수직적 탐색보다 중요하다.
+7|69|§0j설명하는 §1r의 기초기술은 §0f §26§0a와§0b가각자의§22,책임,기대,수행할업무의목적을공식화하고구조화하는기술이다.|2) 계약기술
+7|70|명료화하기§01 §05|3) §0b가 행위, 생각, 진술에 대한 의견을 제시하는 것
+7|71|§0b가 §1r 중 발생하는 침묵상황§01 §04|1) 모든 침묵은 부정적이다.
+7|72|§1r 중 촉구기술을 사용하기에 적절하지 않은 때를 §29.|3) 혼돈상태에 있어서 자신이 원하는 것이 무엇인지 모르는 상태일 때
+7|73|§1r 중 §0b가 §0a에게 들은 내용과 의미를 확인하기 위하여 사용하는 기술의 예시로 §04|4) “다시 한번 설명해 주실 수 있습니까?”
+7|74|§0b가 §1r 중 ‘요약하기’기술을 사용할 때는 적절한 시기가 매우 중요하다. 요약하기 기술을 사용하기에 적절하지 않은 시기는 언제인가?|3) §0a가 침묵 할때
+7|75|§0b가 §1r 중 사용하는 기술로서 ‘§0a에게 새로운 준거 틀을 제공해주는 기술’은 §0f 이 기술은 수집된 정보에 근거하고 있지만 §0b는 수집된 정보를 넘어서 자신의 인식과 직관력을 포함하여 정보 안에 담겨져 있는 의미를 유추할 수 있어야 한다.|2) 해석하기
+7|76|§0i보기에서 사용하는 §1r자의 가장 핵심적인 기술은 §0f §26§1r자:아이를심하게야단치셨다고하셨는데어떻게야단치셨다는이야기인가요?|4) 명료화하기
+7|77|§25 §1r에서 질문시 주의할 점이 아닌 것은?|1) 어떻게 질문의 사용
+7|78|폐쇄형 질문이 사용되기 부적절한 §24는 §0f|3) §0a가 자유롭게 자기를 표현하게 할 때
+7|79|다음 보기의 질문 형태§01 §29. §26어떤§2n로오셨나요?최근당신의일상을이야기해주세요.|1) 말하기가 익숙하지 않은 §0a에게 §1r에 대한 불안감을 심어줄 수 있다.
+7|80|질문하기 기법§01다. 그 설명으로 §2a|1) §1s목표를 설정하고 필요한 정보를 얻을 수 있게 해주는 기법이다.
+7|81|다음은 §0o활동§01 §05|2) 언어적 §0o은 사실에 더 가까운 정보를 제공해준다.
+7|82|다음은 §0o활동의 내용이다. §0h그 성격이 다른 하나를 §29.|4) §0a 언어의 재구성
+7|83|§0o§01 §05|4) §0o은 언어적 §0o만을 의미한다.
+7|84|§0h§1r 시 염두사항으로 §04|3) §2n의 해석과 직면
+7|85|§1r을 시작할 때 가장 중요하게 다루어야 하는 실천기술은 §0f §26§1r은§0b와§0a모두에게정서적반응을불러일으킨다.|1) 첫 §1r에 대한 불안 수용
+7|86|§09에서 §1r 준비를 위한 기술 중 §0i내용이 설명하는 기술은 §0f §26§0a가초기§1r에오기전까지의느낌이나현재의§2n,상황에민감하게반응할수있도록하는노력|2) 사전공감
+7|87|§0h§2g 접근에 의한 §1r진행방식을 §29.|1) §1r점검표
+7|88|§1r 준비를 위한 접근방법§01 그 성격이 다른 하나를 §29.|1) 사전에 §1u적으로 정해두고 정보를 수집하는 방식
+7|89|§1r준비 과정 시 주요 과제로 §0b가 탐색하여야 하는 내용 중 가장 탐색이 어려운 것은 §0f|2) §0a와 §2o하는 §2c타인의 욕구와 기대
+7|90|§1r 준비§20의 중요성과 관련된 설명으로 §05|3) §1r의 진행방식을 어떻게 할지 사전에 확정한다.
+7|91|§09을 위하여 §0b가 자신을 이해하는 것은 매우 중요하다. 자기이해를 돕는 다양한 방법 중 가계도나 생태도를 활용 하기도 한다. 이와 같은 §1t도구로 자신의 믿음이나 §2p, 행동에 영향을 주는 사람을 통해 자기를 이해하는 방식은 §0f|3) §0b 주변 상황의 평가
+7|92|전문적 §2o형성을 위하여 §0b가 솔직하게 자기의견이나 자신의 정보를 제공해주는 기술은 §0f|1) 진솔성
+7|93|전문적 원조§2o 형성의 요소로 §05|1) 심판적이고 객관적 태도
+7|94|전문적인 원조§2o§01 §04|2) 주종§2o와 밀접함
+7|95|§0h그 설명과 내용이 바르지 않게 짝지어진 것을 §29.|4) 협상기술-§1s효과를 지속시키기 위한 기술
+7|96|§09기술§01 §04 설명을 §29.|3) 기초기술의 개별적 사용
+7|97|§09 시 발생하는 §2q적 딜레마§01 §05|3) 단선적 결정을 내리도록 해야 한다.
+7|98|§25전문직의 §2p 중 §0i내용이 §0g것은 §0f §26§0a가자신과관련된일은스스로결정을내려야한다.|2) §1b의 원리
+7|99|§09의 3대 요소로 §04|4) §0b의 §1b
+7|100|§09에서 중요하게 생각하는 요소로, §0j§0g것은 §0f §26사회현상이나사물이어떠하여야한다는생각으로객관적으로증명할수없고주관적으로선호하는것|1) §2p
+`.trim();
+
+    // =========================================================================
+    // 2. SOURCE-INTERNAL SYNONYM & EQUIVALENCE NORMALIZER
+    //    Strictly derived from variations present inside the 800 source items.
+    // =========================================================================
+    const SOURCE_EQUIVALENCE_RULES = [
+      [/타탕도/g, "타당도"],
+      [/힙리적/g, "합리적"],
+      [/프로이트/g, "프로이드"],
+      [/에스핑\s*[-]?\s*앤더슨|에스핑엔더슨/g, "에스핑앤더슨"],
+      [/비에스틱|biestek|biestik/gi, "비에스틱"],
+      [/보엔/g, "보웬"],
+      [/엘리자베스\s*구빈법|엘리자베스\s*빈민법/g, "엘리자베스빈민법"],
+      [/개정\s*구빈법|신\s*빈민법|신민민법/g, "신빈민법"],
+      [/귀무\s*가설|영\s*가설/g, "영가설"],
+      [/대립\s*가설|연구\s*가설/g, "연구가설"],
+      [/표본\s*추출/g, "표집"],
+      [/표본\s*프레임/g, "표집틀"],
+      [/시간연속\s*설계/g, "단순시계열설계"],
+      [/검사\s*효과/g, "테스트효과"],
+      [/임파워먼트|권한\s*부여/g, "역량강화"],
+      [/비밀\s*보호/g, "비밀보장"],
+      [/내담자|대상자/g, "클라이언트"],
+      [/면접/g, "면담"],
+      [/대응/g, "직면"],
+      [/정신\s*역동/g, "정신분석"],
+      [/국민기초생활\s*보장/g, "국민기초생활보장"],
+      [/노인장기요양\s*보험/g, "노인장기요양보험"],
+      [/산업재해보상\s*보험|산재\s*보험/g, "산업재해보상보험"],
+      [/사회\s*보장/g, "사회보장"],
+      [/사회\s*보험/g, "사회보험"],
+      [/공공\s*부조/g, "공공부조"],
+      [/사회\s*복지\s*실천/g, "사회복지실천"],
+      [/사회\s*복지\s*정책/g, "사회복지정책"],
+      [/사회\s*복지\s*사/g, "사회복지사"],
+      [/가족\s*상담|가족\s*치료/g, "가족상담"],
+      [/의사\s*소통/g, "의사소통"]
+    ];
+
+    function applyEquivalenceMap(text) {
+      let s = String(text || "").toLowerCase();
+      for (const [pattern, replacement] of SOURCE_EQUIVALENCE_RULES) {
+        s = s.replace(pattern, replacement);
+      }
+      return s;
+    }
+
+    function normalizeKorean(str) {
+      if (!str) return "";
+      return applyEquivalenceMap(str)
+        .replace(/^\s*\d{1,3}\s*[\.\)]\s*/, "")
+        .replace(/[\s\r\n\t"“”'‘’`~!@#$%^&*()_\-+=\[\]{}|\\:;<>?,./·ㆍ①②③④⑤]/g, "");
+    }
+
+    // Detect question stem polarity: -1 (negative: 옳지 않은/틀린/거리가 먼), +1 (positive: 옳은/바른/적절한), 0 (neutral/descriptive)
+    function detectQuestionPolarity(str) {
+      const s = String(str || "").replace(/\s+/g, "");
+      if (/(옳지않|적절하지않|바르지않|틀린|잘못된|거리가먼|보기어려운|아닌것|해당하지않|해당되지않|관련이없는|관련없는|보기힘든|부적절한|못한것|바람직하지않|반대로묶인|성격이다른|차원이 다른|차원이다른|내용이다른|정의가다른|설명이다른|관점이다른|원인이다른|범주가다른|시기가다른)/.test(s)) {
+        return -1;
+      }
+      if (/(옳은것|바른것|적절한것|맞는것|적합한것|잘묶은것|올바르게연결|올바른순서|바르게나열)/.test(s)) {
+        return 1;
+      }
+      return 0;
+    }
+
+    function extractKeywords(str) {
+      if (!str) return [];
+      const cleaned = applyEquivalenceMap(str)
+        .replace(/^\s*\d{1,3}\s*[\.\)]\s*/, "")
+        .replace(/["“”'‘’`~!@#$%^&*()_\-+=\[\]{}|\\:;<>?,./·ㆍ①②③④⑤]/g, " ");
+
+      const stopWords = new Set([
+        "다음", "다음중", "다음의", "다음에서", "다음보기", "보기", "예문", "사례",
+        "대한", "설명으로", "설명", "설명하고", "설명하는", "내용으로", "내용이", "내용은",
+        "옳은", "옳지", "않은", "것은", "것을", "고르시오", "고르세요", "쓰시오", "서술하시오", "설명하시오", "설명하세요",
+        "무엇인가", "무엇이라", "무엇인지", "하는가", "부르는가", "일컫는",
+        "적절하지", "적절한", "바르지", "바른", "틀린", "맞는", "잘못된", "거리가", "어려운", "경우",
+        "있는", "없는", "하여", "통해", "위한", "관한", "에서", "으로", "어떤", "어느", "해당하는", "해당하지"
+      ]);
+
+      return cleaned
+        .split(/\s+/)
+        .map(w => w.replace(/(은|는|이|가|을|를|의|에|와|과|로|으로|에서|이다|입니다|인가|하는|되는|된|한|할)$/, ""))
+        .filter(w => w.length >= 2 && !stopWords.has(w));
+    }
+
+    function getNGrams(normStr, n = 2) {
+      const grams = new Set();
+      if (!normStr) return grams;
+      if (normStr.length < n) {
+        grams.add(normStr);
+        return grams;
+      }
+      for (let i = 0; i <= normStr.length - n; i++) {
+        grams.add(normStr.slice(i, i + n));
+      }
+      return grams;
+    }
+
+    // Decompress 800 Q&A items losslessly
+    const SOURCE_ITEMS = COMPRESSED_QA.split("\n").map((line, idx) => {
+      const expanded = line.replace(/§[0-9a-zA-Z]{2}/g, (match) => DICT[match] || match);
+      const parts = expanded.split("|");
+      const subjectId = parseInt(parts[0], 10);
+      const qNum = parts[1];
+      const question = parts[2];
+      const answer = parts[3];
+      const normQ = normalizeKorean(question);
+      const normA = normalizeKorean(answer);
+      const tokensQ = extractKeywords(question);
+      const tokensQA = [...new Set([...tokensQ, ...extractKeywords(answer)])];
+      return {
+        uid: `${subjectId}-${qNum}`,
+        index: idx,
+        subjectId,
+        subjectName: SUBJECTS[subjectId].name,
+        qNum,
+        question,
+        answer,
+        polarity: detectQuestionPolarity(question),
+        normQ,
+        normA,
+        gramsQ: getNGrams(normQ, 2),
+        tokensQ,
+        tokensQA
+      };
+    });
+
+    // Build Source-Internal IDF (Inverse Document Frequency) table over the 800 items
+    const TOKEN_DOC_FREQ = new Map();
+    SOURCE_ITEMS.forEach(item => {
+      const uniqueTokens = new Set(item.tokensQA);
+      uniqueTokens.forEach(tok => {
+        TOKEN_DOC_FREQ.set(tok, (TOKEN_DOC_FREQ.get(tok) || 0) + 1);
+      });
+    });
+
+    function getTokenIdf(tok) {
+      const df = TOKEN_DOC_FREQ.get(tok) || 1;
+      return Math.log((SOURCE_ITEMS.length + 1) / (df + 0.5)) + 1.0;
+    }
+
+    // =========================================================================
+    // 3. PARAPHRASE-RESILIENT HYBRID SCORING ENGINE
+    // =========================================================================
+    function computeMatchScore(queryRaw, item) {
+      const normQuery = normalizeKorean(queryRaw);
+      if (!normQuery || normQuery.length < 2) return 0;
+
+      const queryPolarity = detectQuestionPolarity(queryRaw);
+
+      // 1. Exact normalized match
+      if (normQuery === item.normQ) return 1.0;
+
+      // 2. Substring containment (resilient to partial paste or pasted choices)
+      let containmentScore = 0;
+      if (item.normQ.includes(normQuery)) {
+        const ratio = normQuery.length / item.normQ.length;
+        containmentScore = Math.min(0.98, 0.76 + ratio * 0.22);
+      } else if (normQuery.includes(item.normQ) && item.normQ.length >= 8) {
+        containmentScore = 0.96;
+      }
+
+      // 3. Character bi-gram Dice similarity
+      const qGrams = getNGrams(normQuery, 2);
+      let intersection = 0;
+      qGrams.forEach(g => {
+        if (item.gramsQ.has(g)) intersection++;
+      });
+      const diceScore = (2 * intersection) / (qGrams.size + item.gramsQ.size || 1);
+
+      // 4. IDF-weighted domain keyword overlap (handles word order scrambling & paraphrasing)
+      const qTokens = extractKeywords(queryRaw);
+      let idfScore = 0;
+      if (qTokens.length > 0) {
+        let totalIdf = 0;
+        let matchedIdf = 0;
+        qTokens.forEach(t => {
+          const w = getTokenIdf(t);
+          totalIdf += w;
+          if (item.normQ.includes(t)) {
+            matchedIdf += w;
+          } else if (item.normA.includes(t)) {
+            // Partial credit if query includes text from an option/answer
+            matchedIdf += w * 0.55;
+          }
+        });
+        idfScore = totalIdf > 0 ? matchedIdf / totalIdf : 0;
+      }
+
+      // Combine scores
+      let composite = Math.max(
+        containmentScore,
+        diceScore * 0.45 + idfScore * 0.55
+      );
+
+      // 5. Polarity alignment bonus / mismatch penalty
+      if (queryPolarity !== 0 && item.polarity !== 0) {
+        if (queryPolarity === item.polarity) {
+          composite = Math.min(0.99, composite * 1.08);
+        } else {
+          // Penalize mismatch when one asks "옳은 것" and the other asks "옳지 않은 것"
+          composite = composite * 0.72;
+        }
+      }
+
+      return Number(composite.toFixed(4));
+    }
+
+    function searchSourceOnly(queryRaw, subjectFilter = "ALL") {
+      const pool = subjectFilter === "ALL"
+        ? SOURCE_ITEMS
+        : SOURCE_ITEMS.filter(it => String(it.subjectId) === String(subjectFilter));
+
+      return pool
+        .map(item => ({ item, score: computeMatchScore(queryRaw, item) }))
+        .filter(entry => entry.score >= 0.25)
+        .sort((a, b) => b.score - a.score);
+    }
+
+    // =========================================================================
+    // 4. UI STATE & INTERACTION LOGIC
+    // =========================================================================
+    let batchMode = false;
+    let currentArchiveSubject = "ALL";
+    let hideAnswersMode = false;
+    let onlyBookmarksMode = false;
+    let bookmarks = new Set(JSON.parse(localStorage.getItem("ysy_exam_bookmarks") || "[]"));
+
+    let quizQuestions = [];
+    let quizIndex = 0;
+    let quizResults = [];
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("total-count-badge").textContent = SOURCE_ITEMS.length;
+      renderSubjectOverviewCards();
+      renderArchiveSubjectTabs();
+      updateBookmarkCounter();
+    });
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const bgClass = type === "success"
+        ? "bg-slate-900 text-white border-slate-700"
+        : "bg-amber-600 text-white border-amber-500";
+      toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold transition-all transform translate-y-2 opacity-0 ${bgClass}`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === "success" ? "bg-emerald-400" : "bg-white"}"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 250);
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function highlightMatches(text, queryRaw) {
+      const keywords = extractKeywords(queryRaw).filter(k => k.length >= 2);
+      let safe = escapeHtml(text);
+      if (keywords.length === 0) return safe;
+      const uniqueKeys = [...new Set(keywords)].sort((a, b) => b.length - a.length);
+      uniqueKeys.forEach(kw => {
+        const escapedKw = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`(${escapedKw})`, "gi");
+        safe = safe.replace(regex, '<mark class="highlight-token">$1</mark>');
+      });
+      return safe;
+    }
+
+    function copyTextToClipboard(text) {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.left = "-9999px";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast("소스 기준 정답이 클립보드에 복사되었습니다.");
+      } catch (e) {
+        showToast("복사에 실패했습니다. 직접 드래그하여 복사해 주세요.", "warn");
+      }
+      document.body.removeChild(temp);
+    }
+
+    function switchTab(tabName) {
+      ["solver", "archive", "quiz"].forEach(name => {
+        const view = document.getElementById(`view-${name}`);
+        const btn = document.getElementById(`nav-${name}`);
+        if (name === tabName) {
+          view.classList.remove("hidden");
+          btn.className = "tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-sm transition-all";
+        } else {
+          view.classList.add("hidden");
+          btn.className = "tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all";
+        }
+      });
+
+      if (tabName === "archive") {
+        renderArchiveList();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function toggleBatchMode() {
+      batchMode = !batchMode;
+      const label = document.getElementById("batch-mode-label");
+      const textarea = document.getElementById("question-input");
+      if (batchMode) {
+        label.textContent = "ON";
+        label.className = "font-bold text-blue-600";
+        textarea.rows = 6;
+        textarea.placeholder = "여러 문제를 한 번에 입력할 수 있습니다 (줄바꿈으로 구분):\n1. 표본 크기가 표본오차에 미치는 영향과 표본오차의 의미를 쓰시오.\n2. 엘리스의 비합리적 정서행동 치료이론(ABCDE이론)을 설명하시오.\n3. 에스핑-앤더슨의 사회복지모형 구분 기준 3가지를 쓰시오.";
+        showToast("일괄 문제풀이 모드가 켜졌습니다. 줄바꿈으로 여러 문제를 입력하세요.");
+      } else {
+        label.textContent = "OFF";
+        label.className = "font-bold text-slate-500";
+        textarea.rows = 4;
+        textarea.placeholder = "여기에 시험 문제(원문 그대로 또는 어순·단어가 변형된 문제)를 입력하세요...";
+      }
+      if (textarea.value.trim()) runSolver();
+    }
+
+    function setSampleQuery(text) {
+      if (batchMode) toggleBatchMode();
+      const input = document.getElementById("question-input");
+      input.value = text;
+      runSolver();
+    }
+
+    function clearInput() {
+      document.getElementById("question-input").value = "";
+      document.getElementById("solver-placeholder").classList.remove("hidden");
+      document.getElementById("solver-results-container").classList.add("hidden");
+      document.getElementById("solver-results-container").innerHTML = "";
+    }
+
+    let liveTimer = null;
+    function handleInputLive() {
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(() => {
+        runSolver();
+      }, 160);
+    }
+
+    function runSolver() {
+      const raw = document.getElementById("question-input").value.trim();
+      const subjectFilter = document.getElementById("solver-subject").value;
+      const placeholder = document.getElementById("solver-placeholder");
+      const container = document.getElementById("solver-results-container");
+
+      if (!raw) {
+        placeholder.classList.remove("hidden");
+        container.classList.add("hidden");
+        container.innerHTML = "";
+        return;
+      }
+
+      placeholder.classList.add("hidden");
+      container.classList.remove("hidden");
+
+      if (batchMode) {
+        renderBatchResults(raw, subjectFilter, container);
+      } else {
+        renderSingleResult(raw, subjectFilter, container);
+      }
+    }
+
+    function renderSingleResult(query, subjectFilter, container) {
+      const matches = searchSourceOnly(query, subjectFilter);
+
+      if (matches.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-5 sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+              </div>
+              <div class="space-y-1.5">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-200/80 text-amber-900">
+                  외부 데이터 차단 · 소스 일치 문항 없음
+                </span>
+                <h3 class="text-base font-extrabold text-slate-900">제공된 8개 과목(800문항) 소스에서 일치하는 문제를 찾지 못했습니다.</h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  본 시스템은 <strong>외부 데이터를 일절 사용하지 않고 소스 기준 정답만 작성</strong>하도록 제한되어 있습니다.
+                  문제에 포함된 핵심 전공 용어나 보기 키워드를 함께 입력하거나 <strong>[과목 범위]</strong>를 '전체 8개 과목'으로 설정해 주세요.
+                </p>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const best = matches[0];
+      const pct = Math.round(best.score * 100);
+      const isHighConfidence = pct >= 55;
+      const badgeColor = isHighConfidence
+        ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+        : "bg-amber-100 text-amber-800 border-amber-200";
+
+      const candidates = matches.slice(1, 5);
+
+      container.innerHTML = `
+        <!-- Primary Exact Source Answer Card -->
+        <div class="rounded-2xl bg-white border-2 ${isHighConfidence ? 'border-emerald-500/70' : 'border-amber-400'} shadow-md overflow-hidden">
+          <div class="px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-500 text-slate-950">
+                소스 공식 정답
+              </span>
+              <span class="text-xs sm:text-sm font-bold text-slate-100">
+                ${escapeHtml(best.item.subjectName)} · ${escapeHtml(best.item.qNum)}번 문항
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badgeColor}">
+                개념 일치도 ${pct}%
+              </span>
+              <button type="button" onclick="copyTextToClipboard(SOURCE_ITEMS[${best.item.index}].answer)" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-colors">
+                정답 복사
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-6 space-y-4">
+            ${!isHighConfidence ? `
+              <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 font-medium">
+                ※ 문장이 크게 변형되었거나 짧은 키워드만 입력되어 일치도가 ${pct}%입니다. 아래 <strong>대조된 소스 원문 문제</strong>가 찾으시는 문제와 같은지 꼭 확인해 주세요.
+              </div>
+            ` : ""}
+
+            <!-- Answer Highlight Box -->
+            <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-4 sm:p-5">
+              <div class="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider mb-1.5">
+                작성된 정답 (소스 원문 100% 일치)
+              </div>
+              <div class="text-base sm:text-xl font-extrabold text-slate-900 leading-relaxed whitespace-pre-line">
+                ${escapeHtml(best.item.answer)}
+              </div>
+            </div>
+
+            <!-- Source Question Verification -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 sm:p-4">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-500">대조된 소스 원문 문제 (${escapeHtml(best.item.subjectName)} #${escapeHtml(best.item.qNum)})</span>
+                <button type="button" onclick="toggleBookmark('${best.item.uid}'); runSolver();" class="text-xs font-bold ${bookmarks.has(best.item.uid) ? 'text-amber-500' : 'text-slate-400 hover:text-amber-500'}">
+                  ${bookmarks.has(best.item.uid) ? '★ 중요체크됨' : '☆ 중요체크'}
+                </button>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                ${highlightMatches(best.item.question, query)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Related Matches from Source -->
+        ${candidates.length > 0 ? `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <h4 class="text-xs font-extrabold text-slate-600">동일 소스 내 유사·연관 문항 (${candidates.length}건)</h4>
+              <span class="text-[11px] text-slate-400">발문 극성(옳은 것/옳지 않은 것) 및 타 과목 비교용</span>
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${candidates.map(c => `
+                <div class="rounded-2xl bg-white border border-slate-200 p-4 hover:border-blue-300 transition-all">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md">
+                      ${escapeHtml(c.item.subjectName)} · ${escapeHtml(c.item.qNum)}번
+                    </span>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-semibold text-slate-500">일치도 ${Math.round(c.score * 100)}%</span>
+                      <button type="button" onclick="copyTextToClipboard(SOURCE_ITEMS[${c.item.index}].answer)" class="text-[11px] font-bold text-slate-600 hover:text-blue-600 underline">
+                        정답복사
+                      </button>
+                    </div>
+                  </div>
+                  <p class="text-xs text-slate-600 mb-2 leading-relaxed">${highlightMatches(c.item.question, query)}</p>
+                  <div class="text-xs sm:text-sm font-bold text-slate-900 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                    정답: ${escapeHtml(c.item.answer)}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+    }
+
+    function renderBatchResults(raw, subjectFilter, container) {
+      const lines = raw
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length >= 3);
+
+      const batchAnswersText = [];
+
+      const cardsHtml = lines.map((line, i) => {
+        const matches = searchSourceOnly(line, subjectFilter);
+        if (matches.length === 0) {
+          batchAnswersText.push(`[문항 ${i + 1}] 소스 내 일치 문항 없음 (외부 데이터 차단)`);
+          return `
+            <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4">
+              <div class="text-xs font-bold text-amber-800 mb-1">입력 #${i + 1}: ${escapeHtml(line)}</div>
+              <div class="text-xs font-semibold text-amber-900">→ 소스에서 일치하는 문제를 찾을 수 없습니다. (외부 데이터 차단)</div>
+            </div>
+          `;
+        }
+        const best = matches[0];
+        batchAnswersText.push(`[문항 ${i + 1}] (${best.item.subjectName} ${best.item.qNum}번) ${best.item.answer}`);
+        return `
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md">
+                입력 #${i + 1} → ${escapeHtml(best.item.subjectName)} ${escapeHtml(best.item.qNum)}번 (일치도 ${Math.round(best.score * 100)}%)
+              </span>
+              <button type="button" onclick="copyTextToClipboard(SOURCE_ITEMS[${best.item.index}].answer)" class="text-xs font-bold text-slate-500 hover:text-blue-600">
+                복사
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">${escapeHtml(best.item.question)}</p>
+            <div class="text-sm font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+              정답: ${escapeHtml(best.item.answer)}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const fullCopyPayload = batchAnswersText.join("\n");
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs sm:text-sm font-extrabold text-slate-800">일괄 정답 작성 결과 (총 ${lines.length}문항 처리됨)</span>
+          <button type="button" id="copy-all-batch-btn" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+            전체 정답 일괄 복사
+          </button>
+        </div>
+        <div class="space-y-3">${cardsHtml}</div>
+      `;
+
+      document.getElementById("copy-all-batch-btn").onclick = () => copyTextToClipboard(fullCopyPayload);
+    }
+
+    // =========================================================================
+    // 5. SUBJECT CARDS & 800-ITEM ARCHIVE EXPLORER
+    // =========================================================================
+    function renderSubjectOverviewCards() {
+      const grid = document.getElementById("subject-cards-grid");
+      grid.innerHTML = SUBJECTS.map(subj => {
+        const count = SOURCE_ITEMS.filter(it => it.subjectId === subj.id).length;
+        return `
+          <button type="button" onclick="openSubjectInArchive(${subj.id})" class="text-left group bg-white hover:bg-blue-50/40 rounded-2xl border border-slate-200 hover:border-blue-400 p-4 shadow-2xs transition-all">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-slate-100 group-hover:bg-blue-100 text-slate-700 group-hover:text-blue-700 transition-colors">
+                과목 0${subj.id + 1}
+              </span>
+              <span class="text-xs font-bold text-emerald-700">${count}문항</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-blue-700 transition-colors">
+              ${escapeHtml(subj.name)}
+            </h3>
+            <p class="text-xs text-slate-500 mt-1 line-clamp-1">${escapeHtml(subj.desc)}</p>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openSubjectInArchive(subjectId) {
+      currentArchiveSubject = String(subjectId);
+      switchTab("archive");
+      renderArchiveSubjectTabs();
+      renderArchiveList();
+    }
+
+    function renderArchiveSubjectTabs() {
+      const container = document.getElementById("archive-subject-tabs");
+      const tabs = [
+        { id: "ALL", label: `전체 (${SOURCE_ITEMS.length})` },
+        ...SUBJECTS.map(s => ({ id: String(s.id), label: `${s.name} (100)` }))
+      ];
+
+      container.innerHTML = tabs.map(t => {
+        const active = currentArchiveSubject === t.id;
+        return `
+          <button type="button" onclick="selectArchiveSubject('${t.id}')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+            active
+              ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+          }">
+            ${escapeHtml(t.label)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectArchiveSubject(id) {
+      currentArchiveSubject = id;
+      renderArchiveSubjectTabs();
+      renderArchiveList();
+    }
+
+    function toggleHideAnswers() {
+      hideAnswersMode = !hideAnswersMode;
+      document.getElementById("hide-ans-state").textContent = hideAnswersMode ? "ON (클릭시 확인)" : "OFF";
+      renderArchiveList();
+    }
+
+    function toggleBookmark(uid) {
+      if (bookmarks.has(uid)) {
+        bookmarks.delete(uid);
+      } else {
+        bookmarks.add(uid);
+      }
+      localStorage.setItem("ysy_exam_bookmarks", JSON.stringify([...bookmarks]));
+      updateBookmarkCounter();
+    }
+
+    function updateBookmarkCounter() {
+      document.getElementById("bookmark-count").textContent = bookmarks.size;
+    }
+
+    function toggleBookmarkFilter() {
+      onlyBookmarksMode = !onlyBookmarksMode;
+      const btn = document.getElementById("bookmark-filter-btn");
+      if (onlyBookmarksMode) {
+        btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold border border-amber-400 bg-amber-50 text-amber-800 transition-colors";
+      } else {
+        btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors";
+      }
+      renderArchiveList();
+    }
+
+    function renderArchiveList() {
+      const keyword = (document.getElementById("archive-search-input").value || "").trim().toLowerCase();
+      const normKw = normalizeKorean(keyword);
+
+      let filtered = SOURCE_ITEMS;
+      if (currentArchiveSubject !== "ALL") {
+        filtered = filtered.filter(it => String(it.subjectId) === currentArchiveSubject);
+      }
+      if (onlyBookmarksMode) {
+        filtered = filtered.filter(it => bookmarks.has(it.uid));
+      }
+      if (normKw) {
+        filtered = filtered.filter(it =>
+          it.normQ.includes(normKw) ||
+          it.normA.includes(normKw) ||
+          it.question.toLowerCase().includes(keyword) ||
+          it.answer.toLowerCase().includes(keyword)
+        );
+      }
+
+      document.getElementById("archive-filtered-count").textContent = filtered.length;
+
+      const listEl = document.getElementById("archive-list");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+            조건에 일치하는 소스 문항이 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const isStarred = bookmarks.has(item.uid);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs hover:border-slate-300 transition-all">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 text-slate-700">
+                  ${escapeHtml(item.subjectName)} · ${escapeHtml(item.qNum)}번
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyTextToClipboard(SOURCE_ITEMS[${item.index}].answer)" class="text-[11px] font-bold text-slate-500 hover:text-blue-600 px-2 py-1 rounded-lg hover:bg-blue-50">
+                  정답 복사
+                </button>
+                <button type="button" onclick="toggleBookmark('${item.uid}'); renderArchiveList();" class="text-sm px-2 py-0.5 rounded-lg ${isStarred ? 'text-amber-500 bg-amber-50' : 'text-slate-300 hover:text-amber-500'}">
+                  ${isStarred ? '★' : '☆'}
+                </button>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed mb-3">
+              ${keyword ? highlightMatches(item.question, keyword) : escapeHtml(item.question)}
+            </p>
+
+            <div onclick="if(hideAnswersMode) this.querySelector('.ans-blur').classList.toggle('blur-sm')" class="rounded-xl bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2.5 ${hideAnswersMode ? 'cursor-pointer' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold text-emerald-700 shrink-0">소스 정답:</span>
+                ${hideAnswersMode ? '<span class="text-[10px] text-emerald-600 font-semibold">(터치하여 정답 보기)</span>' : ''}
+              </div>
+              <div class="ans-blur text-xs sm:text-sm font-bold text-slate-900 mt-0.5 leading-relaxed transition-all ${hideAnswersMode ? 'blur-sm select-none' : ''}">
+                ${keyword ? highlightMatches(item.answer, keyword) : escapeHtml(item.answer)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 6. SOURCE-BASED PRACTICE QUIZ ENGINE
+    // =========================================================================
+    function startQuiz() {
+      const subj = document.getElementById("quiz-subject").value;
+      const count = parseInt(document.getElementById("quiz-count").value, 10);
+
+      let pool = subj === "ALL"
+        ? [...SOURCE_ITEMS]
+        : SOURCE_ITEMS.filter(it => String(it.subjectId) === subj);
+
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+
+      quizQuestions = pool.slice(0, count);
+      quizIndex = 0;
+      quizResults = [];
+
+      document.getElementById("quiz-setup").classList.add("hidden");
+      document.getElementById("quiz-summary").classList.add("hidden");
+      document.getElementById("quiz-active").classList.remove("hidden");
+
+      renderQuizStep();
+    }
+
+    function renderQuizStep() {
+      const current = quizQuestions[quizIndex];
+      document.getElementById("quiz-progress-badge").textContent = `${quizIndex + 1} / ${quizQuestions.length}`;
+      document.getElementById("quiz-item-subject").textContent = `${current.subjectName} (${current.qNum}번)`;
+      document.getElementById("quiz-question-text").textContent = current.question;
+      document.getElementById("quiz-user-answer").value = "";
+      document.getElementById("quiz-answer-box").classList.add("hidden");
+      document.getElementById("quiz-reveal-btn").classList.remove("hidden");
+      document.getElementById("quiz-user-answer").focus();
+    }
+
+    function revealQuizAnswer() {
+      const current = quizQuestions[quizIndex];
+      document.getElementById("quiz-source-ref").textContent = `출처: ${current.subjectName} ${current.qNum}번`;
+      document.getElementById("quiz-correct-text").textContent = current.answer;
+      document.getElementById("quiz-answer-box").classList.remove("hidden");
+      document.getElementById("quiz-reveal-btn").classList.add("hidden");
+    }
+
+    function gradeQuizItem(isCorrect) {
+      const current = quizQuestions[quizIndex];
+      const userAns = document.getElementById("quiz-user-answer").value.trim();
+      quizResults.push({ item: current, userAns, isCorrect });
+
+      if (!isCorrect) {
+        toggleBookmark(current.uid);
+      }
+
+      quizIndex++;
+      if (quizIndex < quizQuestions.length) {
+        renderQuizStep();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      document.getElementById("quiz-active").classList.add("hidden");
+      document.getElementById("quiz-summary").classList.remove("hidden");
+
+      const correctCount = quizResults.filter(r => r.isCorrect).length;
+      const pct = Math.round((correctCount / quizResults.length) * 100);
+
+      document.getElementById("quiz-score-circle").textContent = `${pct}점`;
+      document.getElementById("quiz-summary-text").textContent = `총 ${quizResults.length}문항 중 ${correctCount}문항 정답 (오답 문항은 자동으로 중요체크에 저장되었습니다)`;
+
+      const wrongItems = quizResults.filter(r => !r.isCorrect);
+      const wrongListEl = document.getElementById("quiz-wrong-list");
+
+      if (wrongItems.length === 0) {
+        wrongListEl.innerHTML = `
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center text-sm font-bold text-emerald-800">
+            완벽합니다! 출제된 모든 소스 문항을 정확히 맞추셨습니다.
+          </div>
+        `;
+      } else {
+        wrongListEl.innerHTML = `
+          <div class="text-xs font-extrabold text-slate-700 mb-2">오답 복습 노트 (${wrongItems.length}문항)</div>
+          ${wrongItems.map(w => `
+            <div class="rounded-2xl bg-rose-50/60 border border-rose-200 p-3.5 space-y-1.5">
+              <div class="text-[11px] font-bold text-rose-700">${escapeHtml(w.item.subjectName)} · ${escapeHtml(w.item.qNum)}번</div>
+              <div class="text-xs font-semibold text-slate-800">${escapeHtml(w.item.question)}</div>
+              <div class="text-xs font-extrabold text-emerald-800">소스 정답: ${escapeHtml(w.item.answer)}</div>
+            </div>
+          `).join("")}
+        `;
+      }
+    }
+
+    function resetQuiz() {
+      document.getElementById("quiz-active").classList.add("hidden");
+      document.getElementById("quiz-summary").classList.add("hidden");
+      document.getElementById("quiz-setup").classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
